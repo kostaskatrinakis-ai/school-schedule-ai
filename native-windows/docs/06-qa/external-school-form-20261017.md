@@ -66,7 +66,7 @@
 
 - Κανονικός φάκελος build: `native-windows/dist/SchoolScheduleAI-win-x64`.
 - Πακέτο: `native-windows/dist/SchoolScheduleAI-win-x64.zip`.
-- Εγκατάσταση: `C:\Users\kostaskatrinakis\AppData\Local\Programs\SchoolScheduleAI\SchoolScheduleAI.exe`.
+- Εγκατάσταση: `C:\Users\USER\AppData\Local\Programs\SchoolScheduleAI\SchoolScheduleAI.exe`.
 - Η συντόμευση Start Menu ελέγχθηκε ότι δείχνει στην παραπάνω εγκατάσταση.
 - Τα hashes του εγκατεστημένου EXE, DLL και calendar backend συμφωνούν με το τελικό πακέτο.
 - Το ZIP ελέγχθηκε για ακεραιότητα και απουσία αρχείων δεδομένων σχολείου.

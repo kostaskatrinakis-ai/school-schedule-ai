@@ -30,4 +30,4 @@ The actual conflict message was:
 
 Raw test result: [results-final-20261017.txt](results-final-20261017.txt).
 
-The final isolated test root was `C:\Users\kostaskatrinakis\AppData\Local\Temp\SchoolScheduleAI-FormIntegration-947895adc0ea4aeb86a6234bfcb96b43`. Test roots are disposable; they are never application install locations.
+The final isolated test root was `C:\Users\USER\AppData\Local\Temp\SchoolScheduleAI-FormIntegration-947895adc0ea4aeb86a6234bfcb96b43`. Test roots are disposable; they are never application install locations.

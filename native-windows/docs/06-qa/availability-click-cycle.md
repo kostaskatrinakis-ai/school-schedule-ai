@@ -22,7 +22,7 @@ Required automatic travel displays a lock. Both the reason and next editable sta
 ```sh
 dotnet run --project tests/AvailabilityUi/AvailabilityUi.csproj -c Release --no-restore
 dotnet run --project tests/ExternalSchoolUi/ExternalSchoolUi.csproj -c Release --no-restore
-dotnet restore src/SchoolScheduleAI/SchoolScheduleAI.csproj -p:RuntimeIdentifier=win-x64 -p:SelfContained=true -p:NuGetAudit=false --source /Users/kostaskatrinakis/.nuget/packages
+dotnet restore src/SchoolScheduleAI/SchoolScheduleAI.csproj -p:RuntimeIdentifier=win-x64 -p:SelfContained=true -p:NuGetAudit=false --source /Users/USER/.nuget/packages
 dotnet publish src/SchoolScheduleAI/SchoolScheduleAI.csproj -c Release -r win-x64 --self-contained true --no-restore -o dist/SchoolScheduleAI-win-x64
 python3 scripts/Package-Zip.py dist/SchoolScheduleAI-win-x64 dist/SchoolScheduleAI-win-x64.zip
 ```

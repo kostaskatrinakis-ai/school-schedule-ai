@@ -1,4 +1,4 @@
-ISOLATED_DATA_ROOT=C:\Users\kostaskatrinakis\AppData\Local\Temp\SchoolScheduleAI-FormIntegration-5c43a4bc0436477aa20cf101a5bc5927
+ISOLATED_DATA_ROOT=C:\Users\USER\AppData\Local\Temp\SchoolScheduleAI-FormIntegration-5c43a4bc0436477aa20cf101a5bc5927
 PASS same-campus save, unknown-school isolation, real JSON/SQLite persistence.
 PASS repeated save and reopened form without duplicates.
 PASS remote travel 1/2, timetable clipping, return to same campus, manual travel retained.
