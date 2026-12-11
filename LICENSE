@@ -1,0 +1,134 @@
+School Schedule AI
+Copyright © 2026 Konstantinos Katrinakis. All rights reserved.
+Με επιφύλαξη παντός δικαιώματος.
+
+This license is provided in Greek and in English. If the two texts differ,
+the Greek text prevails.
+Η άδεια παρέχεται στα ελληνικά και στα αγγλικά. Αν τα δύο κείμενα διαφέρουν,
+υπερισχύει το ελληνικό.
+
+
+========================================================================
+ΑΔΕΙΑ ΧΡΗΣΗΣ ΙΔΙΟΚΤΗΤΟΥ ΛΟΓΙΣΜΙΚΟΥ
+========================================================================
+
+1. Κυριότητα
+   Το λογισμικό «School Schedule AI» (ο πηγαίος κώδικας, η έτοιμη εφαρμογή,
+   ο σχεδιασμός, η τεκμηρίωση και κάθε συνοδευτικό υλικό, εφεξής «το
+   Λογισμικό») ανήκει αποκλειστικά στον δικαιούχο των πνευματικών
+   δικαιωμάτων και προστατεύεται από τη νομοθεσία περί πνευματικής
+   ιδιοκτησίας. Η άδεια αυτή δεν μεταβιβάζει κανένα δικαίωμα κυριότητας.
+
+2. Τι επιτρέπεται
+   α) Να κατεβάσετε και να εκτελείτε, χωρίς χρέωση, την επίσημη και
+      αμετάβλητη εφαρμογή που δημοσιεύει ο δικαιούχος, για τη δημιουργία
+      ωρολογίων προγραμμάτων σχολείου ή άλλου εκπαιδευτικού φορέα.
+   β) Να διαβάσετε τον πηγαίο κώδικα αποκλειστικά για να αξιολογήσετε το
+      Λογισμικό ή να ελέγξετε πώς λειτουργεί.
+
+3. Τι απαγορεύεται
+   Χωρίς προηγούμενη γραπτή άδεια του δικαιούχου, απαγορεύεται:
+   α) η αντιγραφή, αναπαραγωγή ή αναδημοσίευση του Λογισμικού ή τμήματός
+      του, πέρα από όσα απαιτεί η χρήση της παραγράφου 2·
+   β) η τροποποίηση, προσαρμογή ή μετάφρασή του και η δημιουργία
+      παράγωγων έργων·
+   γ) η διανομή, παραχώρηση, εκμίσθωση ή πώλησή του σε τρίτους, με ή
+      χωρίς αντάλλαγμα·
+   δ) η χρήση οποιουδήποτε τμήματος του κώδικα, του σχεδιασμού ή της
+      τεκμηρίωσης σε άλλο λογισμικό, προϊόν ή υπηρεσία·
+   ε) η αφαίρεση ή αλλοίωση των ενδείξεων πνευματικής ιδιοκτησίας και
+      της παρούσας άδειας·
+   στ) η χρήση του ονόματος «School Schedule AI» ή του λογοτύπου του για
+      άλλα προϊόντα.
+
+4. GitHub
+   Όταν το αποθετήριο φιλοξενείται στο GitHub, οι Όροι Χρήσης του GitHub
+   επιτρέπουν στους χρήστες του να το βλέπουν και να δημιουργούν αντίγραφο
+   (fork) μέσα στο GitHub. Αυτό δεν παρέχει κανένα δικαίωμα πέρα από όσα
+   ορίζει η παράγραφος 2.
+
+5. Λογισμικό τρίτων
+   Το Λογισμικό περιλαμβάνει στοιχεία ανοικτού κώδικα τρίτων, τα οποία
+   διέπονται από τις δικές τους άδειες (βλ. THIRD-PARTY-NOTICES.md). Η
+   παρούσα άδεια δεν περιορίζει τα δικαιώματα που σας δίνουν εκείνες οι
+   άδειες για τα αντίστοιχα στοιχεία.
+
+6. Καμία εγγύηση
+   Το Λογισμικό παρέχεται «ως έχει», χωρίς καμία εγγύηση, ρητή ή σιωπηρή.
+   Τα προγράμματα που παράγει πρέπει να ελέγχονται από το σχολείο πριν
+   χρησιμοποιηθούν.
+
+7. Περιορισμός ευθύνης
+   Στον βαθμό που το επιτρέπει ο νόμος, ο δικαιούχος δεν ευθύνεται για
+   καμία ζημία που προκύπτει από τη χρήση ή την αδυναμία χρήσης του
+   Λογισμικού.
+
+8. Λήξη
+   Η άδεια παύει αυτόματα αν παραβιάσετε οποιονδήποτε όρο της. Στην
+   περίπτωση αυτή οφείλετε να διακόψετε τη χρήση και να διαγράψετε κάθε
+   αντίγραφο του Λογισμικού.
+
+9. Αιτήματα άδειας
+   Για χρήσεις που δεν καλύπτει η παρούσα άδεια, επικοινωνήστε με τον
+   δικαιούχο ανοίγοντας ένα θέμα (issue) στο αποθετήριο του GitHub.
+
+
+========================================================================
+PROPRIETARY SOFTWARE LICENSE
+========================================================================
+
+1. Ownership
+   The software "School Schedule AI" (its source code, the built
+   application, its design, documentation and all accompanying material,
+   together "the Software") is the exclusive property of the copyright
+   holder and is protected by copyright law. This license transfers no
+   ownership right.
+
+2. What you may do
+   a) Download and run, free of charge, the official and unmodified
+      application published by the copyright holder, in order to prepare
+      timetables for a school or other educational institution.
+   b) Read the source code solely to evaluate the Software or to check
+      how it works.
+
+3. What you may not do
+   Without the prior written permission of the copyright holder, you may
+   not:
+   a) copy, reproduce or republish the Software or any part of it, beyond
+      what the use described in section 2 requires;
+   b) modify, adapt or translate it, or create derivative works;
+   c) distribute, sublicense, rent or sell it to third parties, whether
+      free of charge or for a fee;
+   d) use any part of the code, design or documentation in other
+      software, products or services;
+   e) remove or alter the copyright notices or this license;
+   f) use the name "School Schedule AI" or its logo for other products.
+
+4. GitHub
+   When the repository is hosted on GitHub, the GitHub Terms of Service
+   allow GitHub users to view it and to fork it within GitHub. That grants
+   no right beyond those set out in section 2.
+
+5. Third-party software
+   The Software includes third-party open-source components, which remain
+   under their own licenses (see THIRD-PARTY-NOTICES.md). This license
+   does not restrict the rights those licenses give you for those
+   components.
+
+6. No warranty
+   The Software is provided "as is", without warranty of any kind, express
+   or implied. The timetables it produces must be checked by the school
+   before they are used.
+
+7. Limitation of liability
+   To the extent permitted by law, the copyright holder is not liable for
+   any damage arising from the use of, or the inability to use, the
+   Software.
+
+8. Termination
+   This license ends automatically if you breach any of its terms. You
+   must then stop using the Software and delete every copy of it.
+
+9. Permission requests
+   For uses not covered by this license, contact the copyright holder by
+   opening an issue in the GitHub repository.

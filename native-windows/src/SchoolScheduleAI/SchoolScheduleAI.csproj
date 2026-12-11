@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType><TargetFramework>net10.0-windows</TargetFramework>
+    <Nullable>enable</Nullable><ImplicitUsings>enable</ImplicitUsings>
+    <ApplicationManifest>app.manifest</ApplicationManifest><ApplicationIcon>Assets\AppIcon.ico</ApplicationIcon>
+    <AssemblyName>SchoolScheduleAI</AssemblyName><RootNamespace>SchoolScheduleAI</RootNamespace>
+    <Version>1.0.0</Version><AvaloniaUseCompiledBindingsByDefault>false</AvaloniaUseCompiledBindingsByDefault>
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Avalonia" Version="11.3.13" />
+    <PackageReference Include="Avalonia.Desktop" Version="11.3.13" />
+    <PackageReference Include="Avalonia.Themes.Fluent" Version="11.3.13" />
+    <PackageReference Include="Avalonia.Controls.DataGrid" Version="11.3.13" />
+    <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
+    <PackageReference Include="System.Security.Cryptography.ProtectedData" Version="10.0.12" />
+    <PackageReference Include="System.Speech" Version="10.0.12" />
+    <PackageReference Include="Tmds.DBus.Protocol" Version="0.21.3" />
+  </ItemGroup>
+  <ItemGroup>
+    <AvaloniaResource Include="Assets\**" />
+    <Content Include="..\..\runtime\**" Exclude="..\..\runtime\.python\**;..\..\runtime\.venv\**;..\..\runtime\**\*.write.lock;..\..\runtime\.downloads\**;..\..\runtime\.python-stage-*\**;..\..\runtime\.photo-import\**;..\..\runtime\.external-import-previews\**;..\..\runtime\schedule_archives\**;..\..\runtime\**\*.sqlite3*;..\..\runtime\**\.venv\**;..\..\runtime\**\.python\**;..\..\runtime\**\__pycache__\**;..\..\runtime\**\.pycache_local\**;..\..\runtime\**\tests\**;..\..\runtime\**\.pytest_cache\**;..\..\runtime\**\.school-backups\**;..\..\runtime\**\output\**;..\..\runtime\school_data.json;..\..\runtime\app_data.sqlite3;..\..\runtime\assistant_history.json;..\..\runtime\accepted_improvement_summary.json;..\..\runtime\telegram_conversations.json;..\..\runtime\**\*.pyc;..\..\runtime\**\.DS_Store;..\..\runtime\.env">
+      <Link>runtime\%(RecursiveDir)%(Filename)%(Extension)</Link>
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory><CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
+    </Content>
+  </ItemGroup>
+</Project>

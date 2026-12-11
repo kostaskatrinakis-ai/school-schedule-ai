@@ -1,0 +1,55 @@
+<Styles xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <Styles.Resources>
+    <ResourceDictionary>
+      <ResourceDictionary.ThemeDictionaries>
+        <ResourceDictionary x:Key="Light">
+          <SolidColorBrush x:Key="NativeRailFillBrush">#BEDCDEE2</SolidColorBrush>
+          <SolidColorBrush x:Key="TableRowBrush">#CCFFFFFF</SolidColorBrush>
+          <SolidColorBrush x:Key="TableAlternateBrush">#90E8EAED</SolidColorBrush>
+          <SolidColorBrush x:Key="GlassPanelBrush">#5CFFFFFF</SolidColorBrush>
+          <SolidColorBrush x:Key="GlassRailBrush">#2EFFFFFF</SolidColorBrush>
+          <SolidColorBrush x:Key="GlassBorderBrush">#1A172135</SolidColorBrush>
+          <SolidColorBrush x:Key="AssistantSurfaceBrush">#F5F7F9FC</SolidColorBrush>
+          <SolidColorBrush x:Key="GlassInkBrush">#DC182335</SolidColorBrush>
+          <SolidColorBrush x:Key="GlassSecondaryBrush">#A3213148</SolidColorBrush>
+          <SolidColorBrush x:Key="OpaqueCanvasBrush">#F6F8FA</SolidColorBrush>
+        </ResourceDictionary>
+        <ResourceDictionary x:Key="Dark">
+          <SolidColorBrush x:Key="NativeRailFillBrush">#B3373B42</SolidColorBrush>
+          <SolidColorBrush x:Key="TableRowBrush">#90303640</SolidColorBrush>
+          <SolidColorBrush x:Key="TableAlternateBrush">#80232830</SolidColorBrush>
+          <SolidColorBrush x:Key="GlassPanelBrush">#142A2E38</SolidColorBrush>
+          <SolidColorBrush x:Key="GlassRailBrush">#29000000</SolidColorBrush>
+          <SolidColorBrush x:Key="GlassBorderBrush">#26FFFFFF</SolidColorBrush>
+          <SolidColorBrush x:Key="AssistantSurfaceBrush">#F51B202A</SolidColorBrush>
+          <SolidColorBrush x:Key="GlassInkBrush">#E8F1F5FC</SolidColorBrush>
+          <SolidColorBrush x:Key="GlassSecondaryBrush">#ACC5CFDE</SolidColorBrush>
+          <SolidColorBrush x:Key="OpaqueCanvasBrush">#171B23</SolidColorBrush>
+        </ResourceDictionary>
+      </ResourceDictionary.ThemeDictionaries>
+      <SolidColorBrush x:Key="AccentBrush">#367DF2</SolidColorBrush>
+      <SolidColorBrush x:Key="AssistantAccentBrush">#F2941F</SolidColorBrush>
+    </ResourceDictionary>
+  </Styles.Resources>
+  <Style Selector="Window"><Setter Property="FontFamily" Value="Segoe UI Variable, Segoe UI" /><Setter Property="FontSize" Value="14" /><Setter Property="Foreground" Value="{DynamicResource GlassInkBrush}" /></Style>
+  <Style Selector="Button"><Setter Property="Background" Value="{DynamicResource GlassPanelBrush}" /><Setter Property="Foreground" Value="{DynamicResource GlassInkBrush}" /><Setter Property="BorderBrush" Value="{DynamicResource GlassBorderBrush}" /><Setter Property="BorderThickness" Value="1" /><Setter Property="CornerRadius" Value="12" /><Setter Property="MinHeight" Value="34" /><Setter Property="Padding" Value="12,7" /></Style>
+  <Style Selector="Button.rail"><Setter Property="HorizontalContentAlignment" Value="Left" /><Setter Property="HorizontalAlignment" Value="Stretch" /><Setter Property="Background" Value="Transparent" /><Setter Property="BorderThickness" Value="0" /><Setter Property="Padding" Value="12,9" /><Setter Property="MinHeight" Value="38" /></Style>
+  <Style Selector="Button.rail.selected"><Setter Property="Background" Value="#24367DF2" /><Setter Property="BorderBrush" Value="#66367DF2" /><Setter Property="BorderThickness" Value="1" /><Setter Property="FontWeight" Value="SemiBold" /></Style>
+  <Style Selector="Border.card"><Setter Property="Background" Value="{DynamicResource GlassPanelBrush}" /><Setter Property="BorderBrush" Value="{DynamicResource GlassBorderBrush}" /><Setter Property="BorderThickness" Value="1" /><Setter Property="CornerRadius" Value="20" /><Setter Property="Padding" Value="18" /></Style>
+  <Style Selector="TextBlock.heading"><Setter Property="FontSize" Value="20" /><Setter Property="FontWeight" Value="SemiBold" /></Style>
+  <Style Selector="TextBlock.secondary"><Setter Property="Foreground" Value="{DynamicResource GlassSecondaryBrush}" /></Style>
+  <Style Selector="TextBox"><Setter Property="CornerRadius" Value="10" /><Setter Property="MinHeight" Value="34" /></Style>
+  <Style Selector="ComboBox"><Setter Property="CornerRadius" Value="10" /><Setter Property="MinHeight" Value="34" /></Style>
+  <Style Selector="DataGrid"><Setter Property="Background" Value="Transparent" /><Setter Property="GridLinesVisibility" Value="Horizontal" /><Setter Property="RowHeight" Value="44" /></Style>
+  <Style Selector="TextBlock.workspace-title"><Setter Property="FontSize" Value="28" /><Setter Property="FontWeight" Value="Bold" /></Style>
+  <Style Selector="TextBlock.workspace-copy"><Setter Property="FontSize" Value="15" /><Setter Property="FontWeight" Value="SemiBold" /><Setter Property="TextWrapping" Value="Wrap" /></Style>
+  <Style Selector="TextBlock.rail-heading"><Setter Property="FontSize" Value="18" /><Setter Property="FontWeight" Value="Bold" /></Style>
+  <Style Selector="Button.rail"><Setter Property="Padding" Value="10,7" /><Setter Property="MinHeight" Value="46" /></Style>
+  <Style Selector="Button.rail Viewbox.selection-chevron"><Setter Property="Opacity" Value="0" /></Style>
+  <Style Selector="Button.rail.selected Viewbox.selection-chevron"><Setter Property="Opacity" Value="1" /></Style>
+  <Style Selector="ToggleButton.theme-segment"><Setter Property="CornerRadius" Value="10" /><Setter Property="MinHeight" Value="30" /></Style>
+  <Style Selector="ToggleButton.theme-segment:checked"><Setter Property="Background" Value="#38367DF2" /></Style>
+  <Style Selector="Border.inset"><Setter Property="BorderBrush" Value="{DynamicResource GlassBorderBrush}" /><Setter Property="BorderThickness" Value="1" /><Setter Property="Background" Value="{DynamicResource GlassPanelBrush}" /></Style>
+  <Style Selector="Button.destructive"><Setter Property="Foreground" Value="#D74448" /></Style>
+  <Style Selector="Button.primary"><Setter Property="Background" Value="#367DF2" /><Setter Property="Foreground" Value="White" /></Style>
+</Styles>

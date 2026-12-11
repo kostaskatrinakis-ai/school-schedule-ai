@@ -1,0 +1,210 @@
+{
+  "version": 1,
+  "algorithm": "fnv1a64-splitmix-hsl-v1",
+  "slots": [
+    "0072B2",
+    "D55E00",
+    "009E73",
+    "CC79A7",
+    "56B4E9",
+    "E69F00",
+    "7854AC",
+    "728B32",
+    "00FF00",
+    "0000FF",
+    "FF00E0",
+    "FF0060",
+    "E0FF40",
+    "602020",
+    "00FFA0",
+    "0060FF",
+    "00FFFF",
+    "E0A080",
+    "00A000",
+    "000080",
+    "206060",
+    "C00080",
+    "FF0000",
+    "C060FF",
+    "E0E080",
+    "A00020",
+    "804000",
+    "80FF60",
+    "C000FF",
+    "80C0C0",
+    "202060",
+    "FFE040",
+    "8000A0",
+    "2000C0",
+    "806040",
+    "C06060",
+    "204060",
+    "FF8060",
+    "A08020",
+    "802060",
+    "E080E0",
+    "80E0A0",
+    "206020",
+    "FF60A0",
+    "0080FF",
+    "A0C020",
+    "A0FF00",
+    "FF4040",
+    "40C060",
+    "40A0FF",
+    "40E0FF",
+    "FF60E0",
+    "0040A0",
+    "A0C080",
+    "8040FF",
+    "8060E0",
+    "0080A0",
+    "008020",
+    "A080C0",
+    "FFC060",
+    "C02060",
+    "606020",
+    "C02000",
+    "E0C080"
+  ],
+  "subjects": {
+    "REL_GYM": {
+      "slot": 0,
+      "cue": "01"
+    },
+    "ANC_LANG_GYM": {
+      "slot": 1,
+      "cue": "02"
+    },
+    "ODYSSEY_GYM": {
+      "slot": 2,
+      "cue": "03"
+    },
+    "ILIAD_GYM": {
+      "slot": 3,
+      "cue": "04"
+    },
+    "HELEN_GYM": {
+      "slot": 4,
+      "cue": "05"
+    },
+    "MOD_LANG_GYM": {
+      "slot": 5,
+      "cue": "06"
+    },
+    "MOD_LIT_GYM": {
+      "slot": 6,
+      "cue": "07"
+    },
+    "HIST_GYM": {
+      "slot": 7,
+      "cue": "08"
+    },
+    "SOC_GYM": {
+      "slot": 8,
+      "cue": "09"
+    },
+    "HOME_ECON_GYM": {
+      "slot": 9,
+      "cue": "10"
+    },
+    "ECONOMICS_GYM": {
+      "slot": 10,
+      "cue": "11"
+    },
+    "MATH_GYM": {
+      "slot": 11,
+      "cue": "12"
+    },
+    "PHYS_GYM": {
+      "slot": 12,
+      "cue": "13"
+    },
+    "CHEM_GYM": {
+      "slot": 13,
+      "cue": "14"
+    },
+    "BIO_GYM": {
+      "slot": 14,
+      "cue": "15"
+    },
+    "GEO_GYM": {
+      "slot": 15,
+      "cue": "16"
+    },
+    "ENG_GYM": {
+      "slot": 16,
+      "cue": "17"
+    },
+    "ART_GYM": {
+      "slot": 17,
+      "cue": "18"
+    },
+    "MUS_GYM": {
+      "slot": 18,
+      "cue": "19"
+    },
+    "TECH_GYM": {
+      "slot": 19,
+      "cue": "20"
+    },
+    "IT_GYM": {
+      "slot": 20,
+      "cue": "21"
+    },
+    "PE_GYM": {
+      "slot": 21,
+      "cue": "22"
+    },
+    "SKILLS_GYM": {
+      "slot": 22,
+      "cue": "23"
+    },
+    "FR_GYM": {
+      "slot": 23,
+      "cue": "24"
+    },
+    "DE_GYM": {
+      "slot": 24,
+      "cue": "25"
+    },
+    "2LANG_GYM": {
+      "slot": 25,
+      "cue": "26"
+    }
+  },
+  "symbols": [
+    {
+      "name": "circle.fill",
+      "glyph": "●"
+    },
+    {
+      "name": "square.fill",
+      "glyph": "■"
+    },
+    {
+      "name": "diamond.fill",
+      "glyph": "◆"
+    },
+    {
+      "name": "triangle.fill",
+      "glyph": "▲"
+    },
+    {
+      "name": "hexagon.fill",
+      "glyph": "⬢"
+    },
+    {
+      "name": "star.fill",
+      "glyph": "★"
+    },
+    {
+      "name": "plus",
+      "glyph": "+"
+    },
+    {
+      "name": "multiply",
+      "glyph": "×"
+    }
+  ]
+}

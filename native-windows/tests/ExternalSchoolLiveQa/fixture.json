@@ -1,0 +1,167 @@
+{
+  "school_name": "My School",
+  "director_teacher_id": null,
+  "deputy_teacher_id": null,
+  "school_type": "gymnasium",
+  "schedule_frame": {
+    "days": [
+      "Monday",
+      "Tuesday",
+      "Wednesday",
+      "Thursday",
+      "Friday"
+    ],
+    "periods_per_day": 7
+  },
+  "teachers": [
+    {
+      "id": "QA_T1",
+      "name": "Έλεγχος Windows",
+      "specialty": null,
+      "max_weekly_hours": 20,
+      "is_special_education": false
+    },
+    {
+      "id": "QA_T2",
+      "name": "Συνάδελφος ελέγχου",
+      "specialty": null,
+      "max_weekly_hours": 20,
+      "is_special_education": false
+    }
+  ],
+  "external_schools": [
+    {
+      "id": "QA_UNKNOWN",
+      "name": "Άλλο σχολείο",
+      "details_known": false,
+      "co_located": false,
+      "travel_periods": 0
+    }
+  ],
+  "external_teaching": [
+    {
+      "id": "QA_E1",
+      "teacher_id": "QA_T1",
+      "school_id": "QA_UNKNOWN",
+      "day": "Tuesday",
+      "periods": [
+        4
+      ],
+      "excluded_periods": [],
+      "all_day": false,
+      "teaching_hours_known": true
+    },
+    {
+      "id": "QA_E2",
+      "teacher_id": "QA_T1",
+      "school_id": "QA_UNKNOWN",
+      "day": "Thursday",
+      "periods": [
+        1
+      ],
+      "excluded_periods": [],
+      "all_day": false,
+      "teaching_hours_known": true
+    },
+    {
+      "id": "QA_E3",
+      "teacher_id": "QA_T1",
+      "school_id": "QA_UNKNOWN",
+      "day": "Thursday",
+      "periods": [
+        2
+      ],
+      "excluded_periods": [],
+      "all_day": false,
+      "teaching_hours_known": true
+    },
+    {
+      "id": "QA_E4",
+      "teacher_id": "QA_T1",
+      "school_id": "QA_UNKNOWN",
+      "day": "Friday",
+      "periods": [
+        2
+      ],
+      "excluded_periods": [],
+      "all_day": false,
+      "teaching_hours_known": true
+    },
+    {
+      "id": "QA_OTHER",
+      "teacher_id": "QA_T2",
+      "school_id": "QA_UNKNOWN",
+      "day": "Tuesday",
+      "periods": [
+        4
+      ],
+      "excluded_periods": [],
+      "all_day": false,
+      "teaching_hours_known": true
+    }
+  ],
+  "teacher_travel": [
+    {
+      "id": "QA_MANUAL",
+      "teacher_id": "QA_T1",
+      "day": "Monday",
+      "periods": [
+        7
+      ]
+    }
+  ],
+  "teacher_workload_targets": [],
+  "subjects": [],
+  "sections": [],
+  "rooms": [],
+  "teaching_requirements": [],
+  "constraints": [],
+  "solver_rules": {
+    "enforce_teacher_conflicts": true,
+    "enforce_section_conflicts": true,
+    "enforce_room_conflicts": true,
+    "enforce_assignment_coverage": true,
+    "enforce_lab_compatibility": true,
+    "enforce_max_continuous": true,
+    "avoid_student_gaps": true,
+    "enforce_teacher_daily_presence": true,
+    "enforce_different_days_for_short_subjects": true,
+    "max_continuous_hours": 3,
+    "optimize_teacher_gaps": true,
+    "optimize_gap_fairness": false,
+    "gap_fairness_weight": 10,
+    "optimize_section_gaps": true,
+    "optimize_fair_distribution": true,
+    "optimize_daily_load_balance": true,
+    "optimize_first_last_period_distribution": true,
+    "solver_time_budget_seconds": 0,
+    "solver_workers": 1,
+    "solver_engine": "ortools",
+    "fet_executable": null
+  },
+  "emergency_plans": [],
+  "base_schedule": {
+    "scheduled_assignments": []
+  },
+  "duty_posts": [],
+  "duty_assignments": [],
+  "duty_excluded_teacher_ids": [],
+  "wordpress_publish": {
+    "enabled": false,
+    "site_url": "",
+    "page_id": "",
+    "username": "",
+    "application_password": "",
+    "publish_status": "publish"
+  },
+  "assistant_settings": {
+    "provider": "codex_sdk_auth0",
+    "codex_require_auth0": true,
+    "codex_admin_write": true,
+    "codex_allow_network": true,
+    "telegram_relay_enabled": false,
+    "telegram_bot_token": "",
+    "telegram_chat_id": "",
+    "telegram_last_update_id": 0
+  }
+}

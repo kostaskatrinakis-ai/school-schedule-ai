@@ -1,0 +1,29 @@
+# School Schedule AI — what is published
+#
+# Only the Windows version is published for now. Everything else at the top
+# level (macOS version, local test data, working folders) stays on the owner's
+# computer. To publish another folder later, add a line such as  !/native-macos/
+
+/*
+!/.gitignore
+!/LICENSE
+!/README.md
+!/THIRD-PARTY-NOTICES.md
+!/native-windows/
+
+# Never commit these, wherever they appear
+.DS_Store
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.env
+.env.*
+!.env.example
+!.env.*.example
+school_data.json
+app_data.sqlite3*
+assistant_history.json
+telegram_conversations.json
+.school-backups/
+schedule_archives/
+*.write.lock

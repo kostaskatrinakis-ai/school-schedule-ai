@@ -1,0 +1,263 @@
+[
+  {
+    "subject_id": "REL_GYM",
+    "base": "0072B2",
+    "cue": "01",
+    "glyph": "●",
+    "symbol_name": "circle.fill",
+    "appearances": {
+      "light": {
+        "accent": "006096",
+        "surface": "B8D8E9",
+        "foreground": "182230"
+      },
+      "light_increased": {
+        "accent": "004267",
+        "surface": "B8D8E9",
+        "foreground": "182230"
+      },
+      "dark": {
+        "accent": "61A8CF",
+        "surface": "0C3A57",
+        "foreground": "F8FAFD"
+      },
+      "dark_increased": {
+        "accent": "A6CEE4",
+        "surface": "0C3A57",
+        "foreground": "F8FAFD"
+      }
+    }
+  },
+  {
+    "subject_id": "MATH_GYM",
+    "base": "FF0060",
+    "cue": "12",
+    "glyph": "▲",
+    "symbol_name": "triangle.fill",
+    "appearances": {
+      "light": {
+        "accent": "AD0041",
+        "surface": "FFB8D2",
+        "foreground": "182230"
+      },
+      "light_increased": {
+        "accent": "78002D",
+        "surface": "FFB8D2",
+        "foreground": "182230"
+      },
+      "dark": {
+        "accent": "FF69A1",
+        "surface": "68113A",
+        "foreground": "F8FAFD"
+      },
+      "dark_increased": {
+        "accent": "FFB0CE",
+        "surface": "68113A",
+        "foreground": "F8FAFD"
+      }
+    }
+  },
+  {
+    "subject_id": "FR_GYM",
+    "base": "C060FF",
+    "cue": "24",
+    "glyph": "×",
+    "symbol_name": "multiply",
+    "appearances": {
+      "light": {
+        "accent": "8442B0",
+        "surface": "EDD2FF",
+        "foreground": "182230"
+      },
+      "light_increased": {
+        "accent": "5E2F7D",
+        "surface": "EDD2FF",
+        "foreground": "182230"
+      },
+      "dark": {
+        "accent": "D493FF",
+        "surface": "513373",
+        "foreground": "F8FAFD"
+      },
+      "dark_increased": {
+        "accent": "EBCCFF",
+        "surface": "513373",
+        "foreground": "F8FAFD"
+      }
+    }
+  },
+  {
+    "subject_id": "DE_GYM",
+    "base": "E0E080",
+    "cue": "25",
+    "glyph": "●",
+    "symbol_name": "circle.fill",
+    "appearances": {
+      "light": {
+        "accent": "727241",
+        "surface": "F6F6DB",
+        "foreground": "182230"
+      },
+      "light_increased": {
+        "accent": "555531",
+        "surface": "F6F6DB",
+        "foreground": "182230"
+      },
+      "dark": {
+        "accent": "E0E080",
+        "surface": "55583F",
+        "foreground": "F8FAFD"
+      },
+      "dark_increased": {
+        "accent": "FBFBED",
+        "surface": "55583F",
+        "foreground": "F8FAFD"
+      }
+    }
+  },
+  {
+    "subject_id": "CUSTOM_0000",
+    "base": "8A329F",
+    "cue": "YN76M",
+    "glyph": "⬢",
+    "symbol_name": "hexagon.fill",
+    "appearances": {
+      "light": {
+        "accent": "87319C",
+        "surface": "DEC6E4",
+        "foreground": "182230"
+      },
+      "light_increased": {
+        "accent": "5C226B",
+        "surface": "DEC6E4",
+        "foreground": "182230"
+      },
+      "dark": {
+        "accent": "B882C4",
+        "surface": "3E2350",
+        "foreground": "F8FAFD"
+      },
+      "dark_increased": {
+        "accent": "D3B1DB",
+        "surface": "3E2350",
+        "foreground": "F8FAFD"
+      }
+    }
+  },
+  {
+    "subject_id": "CUSTOM_0511",
+    "base": "B21348",
+    "cue": "YRGSC",
+    "glyph": "▲",
+    "symbol_name": "triangle.fill",
+    "appearances": {
+      "light": {
+        "accent": "A61243",
+        "surface": "E9BDCC",
+        "foreground": "182230"
+      },
+      "light_increased": {
+        "accent": "700C2D",
+        "surface": "E9BDCC",
+        "foreground": "182230"
+      },
+      "dark": {
+        "accent": "D27493",
+        "surface": "4C1731",
+        "foreground": "F8FAFD"
+      },
+      "dark_increased": {
+        "accent": "E3A8BB",
+        "surface": "4C1731",
+        "foreground": "F8FAFD"
+      }
+    }
+  },
+  {
+    "subject_id": "custom-id",
+    "base": "209F79",
+    "cue": "KAKDW",
+    "glyph": "★",
+    "symbol_name": "star.fill",
+    "appearances": {
+      "light": {
+        "accent": "166E53",
+        "surface": "C1E4D9",
+        "foreground": "182230"
+      },
+      "light_increased": {
+        "accent": "104E3B",
+        "surface": "C1E4D9",
+        "foreground": "182230"
+      },
+      "dark": {
+        "accent": "67BEA4",
+        "surface": "184A43",
+        "foreground": "F8FAFD"
+      },
+      "dark_increased": {
+        "accent": "BAE1D5",
+        "surface": "184A43",
+        "foreground": "F8FAFD"
+      }
+    }
+  },
+  {
+    "subject_id": "Δοκιμή_Φυσικής",
+    "base": "D0D431",
+    "cue": "AJWA8",
+    "glyph": "■",
+    "symbol_name": "square.fill",
+    "appearances": {
+      "light": {
+        "accent": "6E701A",
+        "surface": "F2F3C5",
+        "foreground": "182230"
+      },
+      "light_increased": {
+        "accent": "515313",
+        "surface": "F2F3C5",
+        "foreground": "182230"
+      },
+      "dark": {
+        "accent": "D0D431",
+        "surface": "545927",
+        "foreground": "F8FAFD"
+      },
+      "dark_increased": {
+        "accent": "FAFAE8",
+        "surface": "545927",
+        "foreground": "F8FAFD"
+      }
+    }
+  },
+  {
+    "subject_id": "a430-test",
+    "base": "C05819",
+    "cue": "7U2HC",
+    "glyph": "■",
+    "symbol_name": "square.fill",
+    "appearances": {
+      "light": {
+        "accent": "964514",
+        "surface": "EDD0BF",
+        "foreground": "182230"
+      },
+      "light_increased": {
+        "accent": "6A300E",
+        "surface": "EDD0BF",
+        "foreground": "182230"
+      },
+      "dark": {
+        "accent": "D59167",
+        "surface": "513020",
+        "foreground": "F8FAFD"
+      },
+      "dark_increased": {
+        "accent": "E8C1AA",
+        "surface": "513020",
+        "foreground": "F8FAFD"
+      }
+    }
+  }
+]

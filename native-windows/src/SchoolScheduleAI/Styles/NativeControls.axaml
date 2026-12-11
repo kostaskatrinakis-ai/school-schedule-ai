@@ -1,0 +1,47 @@
+<Styles xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <Styles.Resources>
+    <ControlTheme x:Key="NativeDisclosureHeader" TargetType="ToggleButton">
+      <Setter Property="MinHeight" Value="28" />
+      <Setter Property="Foreground" Value="{DynamicResource GlassInkBrush}" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="Template">
+        <ControlTemplate>
+          <Border Background="Transparent" Padding="0,4">
+            <Grid ColumnDefinitions="18,*">
+              <Path Name="Chevron" Data="M 3,1 L 8,6 L 3,11" Stroke="{TemplateBinding Foreground}" StrokeThickness="1.5" VerticalAlignment="Center" />
+              <ContentPresenter Grid.Column="1" Name="PART_ContentPresenter" Content="{TemplateBinding Content}" ContentTemplate="{TemplateBinding ContentTemplate}" VerticalContentAlignment="Center" />
+            </Grid>
+          </Border>
+        </ControlTemplate>
+      </Setter>
+      <Style Selector="^:checked /template/ Path#Chevron"><Setter Property="Data" Value="M 1,3 L 6,8 L 11,3" /></Style>
+      <Style Selector="^:pointerover"><Setter Property="Foreground" Value="{DynamicResource AccentBrush}" /></Style>
+      <Style Selector="^:focus-visible /template/ Border"><Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" /><Setter Property="BorderThickness" Value="1" /></Style>
+    </ControlTheme>
+  </Styles.Resources>
+  <Style Selector="Expander">
+    <Setter Property="HorizontalAlignment" Value="Stretch" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <StackPanel Spacing="6">
+          <ToggleButton Theme="{StaticResource NativeDisclosureHeader}" Content="{TemplateBinding Header}" ContentTemplate="{TemplateBinding HeaderTemplate}" IsChecked="{Binding IsExpanded, RelativeSource={RelativeSource TemplatedParent}, Mode=TwoWay}" />
+          <ContentPresenter Name="PART_ContentPresenter" Content="{TemplateBinding Content}" ContentTemplate="{TemplateBinding ContentTemplate}" IsVisible="{TemplateBinding IsExpanded}" Margin="18,0,0,4" />
+        </StackPanel>
+      </ControlTemplate>
+    </Setter>
+  </Style>
+  <Style Selector="DataGrid"><Setter Property="GridLinesVisibility" Value="None" /><Setter Property="BorderThickness" Value="0" /></Style>
+  <Style Selector="DataGridRow"><Setter Property="Background" Value="{DynamicResource TableRowBrush}" /></Style>
+  <Style Selector="DataGridRow:nth-child(2n)"><Setter Property="Background" Value="{DynamicResource TableAlternateBrush}" /></Style>
+  <Style Selector="Button.rail"><Setter Property="HorizontalContentAlignment" Value="Stretch" /><Setter Property="Background" Value="{DynamicResource NativeRailFillBrush}" /><Setter Property="CornerRadius" Value="25" /><Setter Property="BorderBrush" Value="{DynamicResource GlassBorderBrush}" /><Setter Property="BorderThickness" Value="1" /></Style>
+  <Style Selector="Button.rail.selected"><Setter Property="Background" Value="{DynamicResource NativeRailFillBrush}" /><Setter Property="BorderBrush" Value="#80367DF2" /><Setter Property="BorderThickness" Value="1.5" /></Style>
+  <Style Selector="Border.rail-surface"><Setter Property="Background" Value="{DynamicResource NativeRailFillBrush}" /></Style>
+  <Style Selector="Button.export-action"><Setter Property="Foreground" Value="#367DF2" /><Setter Property="BorderBrush" Value="#80367DF2" /></Style>
+  <Style Selector="Button.import-action"><Setter Property="Foreground" Value="#298950" /><Setter Property="BorderBrush" Value="#80298950" /></Style>
+  <Style Selector="Button.destructive"><Setter Property="BorderBrush" Value="#80D74448" /></Style>
+  <Style Selector="Button.assistant-round"><Setter Property="Foreground" Value="#D9861D" /><Setter Property="BorderBrush" Value="#A6D9861D" /></Style>
+  <Style Selector="ToggleButton.assistant-mode:checked /template/ ContentPresenter#PART_ContentPresenter"><Setter Property="Background" Value="#367DF2" /></Style>
+  <Style Selector="ToggleButton.assistant-mode.live:checked /template/ ContentPresenter#PART_ContentPresenter"><Setter Property="Background" Value="#248B55" /></Style>
+  <Style Selector="ToggleButton.assistant-mode.history:checked /template/ ContentPresenter#PART_ContentPresenter"><Setter Property="Background" Value="#1788A2" /></Style>
+  <Style Selector="ToggleButton.theme-segment:checked /template/ ContentPresenter#PART_ContentPresenter"><Setter Property="Background" Value="{DynamicResource NativeRailFillBrush}" /><Setter Property="BorderBrush" Value="#80367DF2" /><Setter Property="Foreground" Value="{DynamicResource GlassInkBrush}" /></Style>
+</Styles>

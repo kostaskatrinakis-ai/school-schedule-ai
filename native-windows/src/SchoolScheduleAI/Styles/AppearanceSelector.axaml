@@ -1,0 +1,38 @@
+<Styles xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <Styles.Resources>
+    <ResourceDictionary>
+      <ResourceDictionary.ThemeDictionaries>
+        <ResourceDictionary x:Key="Light">
+          <SolidColorBrush x:Key="AppearanceSelectedBrush">#E8EFFB</SolidColorBrush>
+          <SolidColorBrush x:Key="AppearanceInkBrush">#2157B8</SolidColorBrush>
+        </ResourceDictionary>
+        <ResourceDictionary x:Key="Dark">
+          <SolidColorBrush x:Key="AppearanceSelectedBrush">#29374D</SolidColorBrush>
+          <SolidColorBrush x:Key="AppearanceInkBrush">#8FBAFF</SolidColorBrush>
+        </ResourceDictionary>
+      </ResourceDictionary.ThemeDictionaries>
+    </ResourceDictionary>
+  </Styles.Resources>
+  <Style Selector="ToggleButton.appearance-option">
+    <Setter Property="CornerRadius" Value="24" />
+    <Setter Property="MinHeight" Value="48" />
+    <Setter Property="Padding" Value="3,4" />
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="BorderBrush" Value="Transparent" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="Foreground" Value="{DynamicResource GlassInkBrush}" />
+    <Setter Property="HorizontalAlignment" Value="Stretch" />
+    <Setter Property="HorizontalContentAlignment" Value="Center" />
+  </Style>
+  <Style Selector="ToggleButton.appearance-option:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource GlassPanelBrush}" />
+    <Setter Property="CornerRadius" Value="24" />
+  </Style>
+  <Style Selector="ToggleButton.appearance-option:checked /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource AppearanceSelectedBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource AppearanceInkBrush}" />
+    <Setter Property="BorderBrush" Value="#80367DF2" />
+    <Setter Property="CornerRadius" Value="24" />
+  </Style>
+  <Style Selector="ToggleButton.appearance-option:checked TextBlock"><Setter Property="FontWeight" Value="SemiBold" /></Style>
+</Styles>

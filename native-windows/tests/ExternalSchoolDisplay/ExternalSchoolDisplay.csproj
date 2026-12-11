@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net10.0</TargetFramework><ImplicitUsings>enable</ImplicitUsings><Nullable>enable</Nullable></PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../src/SchoolScheduleAI/Views/Pages/ExternalAvailabilityDraft.cs" Link="ExternalAvailabilityDraft.cs" />
+    <Compile Include="../../src/SchoolScheduleAI/Views/Pages/ExternalSchoolDisplay.cs" Link="ExternalSchoolDisplay.cs" />
+    <Compile Include="../../src/SchoolScheduleAI/ViewModels/Pages/ScheduleData.cs" Link="ScheduleData.cs" />
+    <Compile Include="../../src/SchoolScheduleAI/ViewModels/Pages/SchoolDisplayNames.cs" Link="SchoolDisplayNames.cs" />
+  </ItemGroup>
+</Project>

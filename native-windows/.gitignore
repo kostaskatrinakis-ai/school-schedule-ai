@@ -1,0 +1,36 @@
+**/bin/
+**/obj/
+.vs/
+dist/
+.downloads/
+runtime/.python/
+runtime/.venv/
+runtime/**/__pycache__/
+runtime/.pytest_cache/
+runtime/school_data.json
+runtime/app_data.sqlite3*
+runtime/assistant_history.json
+runtime/telegram_conversations.json
+runtime/.school-backups/
+runtime/schedule_archives/
+runtime/output/
+*.user
+.env
+.env.*
+
+# Build archives, local QA output and caches
+releases/
+output/
+.build-release/
+.pytest_cache/
+__pycache__/
+*.py[cod]
+.DS_Store
+*.write.lock
+tests/**/evidence/
+
+# QA run folders: local evidence and reports that quote the local test school
+docs/06-qa/*/
+
+# QA harness that only runs against the owner's private school export
+tests/EmergencyProjection/

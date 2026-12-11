@@ -1,0 +1,243 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>dnd_bridge</title>
+    <style>
+      html, body { margin: 0; padding: 0; width: 0; height: 0; overflow: hidden; }
+    </style>
+  </head>
+  <body>
+    <script>
+      (function () {
+        "use strict";
+
+        // --- Streamlit component protocol (minimal; no dependency on streamlit-component-lib) ---
+        const MSG_READY = "streamlit:componentReady";
+        const MSG_RENDER = "streamlit:render";
+        const MSG_SET_VALUE = "streamlit:setComponentValue";
+        const MSG_SET_HEIGHT = "streamlit:setFrameHeight";
+        const API_VERSION = 1;
+
+        function sendToStreamlit(type, payload) {
+          try {
+            window.parent.postMessage(
+              Object.assign({ isStreamlitMessage: true, type: type }, payload || {}),
+              "*"
+            );
+          } catch (e) {}
+        }
+
+        // Handshake + keep the iframe invisible.
+        sendToStreamlit(MSG_READY, { apiVersion: API_VERSION });
+        sendToStreamlit(MSG_SET_HEIGHT, { height: 0 });
+
+        // We don't currently need args from Streamlit, but listen for future extension.
+        window.addEventListener("message", function (event) {
+          try {
+            const data = event && event.data;
+            if (!data || data.type !== MSG_RENDER) return;
+            // data.args is a JSON string (Streamlit protocol). Safe-parse if needed later.
+          } catch (e) {}
+        });
+
+        // --- DnD logic: attach once to the parent DOM and send payloads via setComponentValue ---
+        function initDnD() {
+          try {
+            const appWin = window.parent || window;
+            const doc = appWin.document;
+            if (!doc || !doc.body) return false;
+
+            // Global guard so we never attach listeners more than once.
+            if (appWin.__swpDnd && appWin.__swpDnd.initialized) return true;
+            appWin.__swpDnd = appWin.__swpDnd || {};
+            appWin.__swpDnd.initialized = true;
+
+            let draggedCard = null;
+            let selectedCard = null;
+            let dragContainer = null;
+            let lastZone = null;
+            let didDrop = false;
+
+            const findContainer = (el) => {
+              try {
+                if (!el || !el.closest) return null;
+                return el.closest(".schedule-theme[data-scope]");
+              } catch (e) {
+                return null;
+              }
+            };
+
+            const getDropZone = (el) => {
+              try {
+                if (!el || !el.closest) return null;
+                return el.closest(".slot-dropzone, .overflow-bin");
+              } catch (e) {
+                return null;
+              }
+            };
+
+            const selectCard = (card) => {
+              if (selectedCard && selectedCard !== card) {
+                selectedCard.classList.remove("selected");
+              }
+              selectedCard = card || null;
+              if (selectedCard) selectedCard.classList.add("selected");
+            };
+
+            const buildPayload = (card, zone, scopeKey) => {
+              const now = Date.now().toString();
+              const rnd = Math.random().toString(16).slice(2);
+              const zoneDay = zone && zone.dataset ? zone.dataset.dayKey : null;
+              const zonePeriod = zone && zone.dataset ? zone.dataset.period : null;
+
+              const teacherId =
+                (zone && zone.dataset && zone.dataset.teacherId) ||
+                (card && card.dataset && card.dataset.teacherId) ||
+                null;
+              const sectionId =
+                (zone && zone.dataset && zone.dataset.sectionId) ||
+                (card && card.dataset && card.dataset.sectionId) ||
+                null;
+
+              return {
+                id: now + "-" + rnd,
+                action: "move",
+                assignment_id: card && card.dataset ? card.dataset.assignmentId : null,
+                entry_idx: parseInt((card && card.dataset ? card.dataset.entryIdx : "0") || "0", 10),
+                day: zoneDay || null,
+                period: zonePeriod ? parseInt(zonePeriod, 10) : null,
+                section_id: sectionId || null,
+                teacher_id: teacherId || null,
+                scope: scopeKey || null,
+              };
+            };
+
+            doc.addEventListener("click", (e) => {
+              const card = e.target && e.target.closest ? e.target.closest(".draggable-card") : null;
+              if (!card) return;
+              const container = findContainer(card);
+              if (!container) return;
+              selectCard(card);
+            });
+
+            doc.addEventListener("dragstart", (e) => {
+              const card = e.target && e.target.closest ? e.target.closest(".draggable-card") : null;
+              if (!card) return;
+              const container = findContainer(card);
+              if (!container) return;
+              if (!selectedCard || selectedCard !== card) selectCard(card);
+              draggedCard = card;
+              dragContainer = container;
+              card.classList.add("dragging");
+              try {
+                e.dataTransfer.effectAllowed = "move";
+                e.dataTransfer.setData("text/plain", card.dataset.assignmentId || "");
+              } catch (err) {}
+            });
+
+            doc.addEventListener(
+              "dragover",
+              (e) => {
+                if (!draggedCard || !dragContainer) return;
+                e.preventDefault(); // allow drop
+                let zone = getDropZone(e.target);
+                if (!zone && (e.clientX || e.clientY)) {
+                  const atPoint = doc.elementFromPoint(e.clientX, e.clientY);
+                  zone = getDropZone(atPoint);
+                }
+                if (!zone) return;
+                const zoneContainer = findContainer(zone);
+                if (!zoneContainer || zoneContainer !== dragContainer) return;
+                if (lastZone && lastZone !== zone) lastZone.classList.remove("drop-target");
+                lastZone = zone;
+                zone.classList.add("drop-target");
+              },
+              true
+            );
+
+            doc.addEventListener("dragleave", (e) => {
+              const zone = getDropZone(e.target);
+              if (!zone) return;
+              const zoneContainer = findContainer(zone);
+              if (!zoneContainer || !dragContainer || zoneContainer !== dragContainer) return;
+              zone.classList.remove("drop-target");
+            });
+
+            doc.addEventListener(
+              "drop",
+              (e) => {
+                if (!draggedCard || !dragContainer) return;
+                e.preventDefault();
+                let zone = getDropZone(e.target);
+                if (!zone && (e.clientX || e.clientY)) {
+                  const atPoint = doc.elementFromPoint(e.clientX, e.clientY);
+                  zone = getDropZone(atPoint);
+                }
+                if (!zone) zone = lastZone;
+                if (!zone) return;
+                const zoneContainer = findContainer(zone);
+                if (!zoneContainer || zoneContainer !== dragContainer) return;
+
+                didDrop = true;
+                const scopeKey = (dragContainer.dataset && dragContainer.dataset.scope) || null;
+                const payload = buildPayload(draggedCard, zone, scopeKey);
+
+                // Send to Streamlit as the component value (triggers rerun).
+                sendToStreamlit(MSG_SET_VALUE, { dataType: "json", value: payload });
+
+                try {
+                  zone.classList.remove("drop-target");
+                } catch (e2) {}
+                selectCard(null);
+              },
+              true
+            );
+
+            doc.addEventListener("dragend", (e) => {
+              const card = e.target && e.target.closest ? e.target.closest(".draggable-card") : null;
+              if (!card) return;
+              if (!dragContainer) return;
+              const container = findContainer(card);
+              if (!container || container !== dragContainer) return;
+
+              card.classList.remove("dragging");
+
+              // Some browsers may not fire `drop` when releasing over another draggable card.
+              // Fallback: treat the last highlighted zone as the drop target.
+              if (!didDrop && draggedCard && lastZone) {
+                const zoneContainer = findContainer(lastZone);
+                if (zoneContainer && zoneContainer === dragContainer) {
+                  const scopeKey = (dragContainer.dataset && dragContainer.dataset.scope) || null;
+                  const payload = buildPayload(draggedCard, lastZone, scopeKey);
+                  sendToStreamlit(MSG_SET_VALUE, { dataType: "json", value: payload });
+                }
+              }
+
+              draggedCard = null;
+              didDrop = false;
+              dragContainer = null;
+              selectCard(null);
+              lastZone = null;
+              try {
+                doc.querySelectorAll(".drop-target").forEach((z) => z.classList.remove("drop-target"));
+              } catch (e3) {}
+            });
+
+            return true;
+          } catch (e) {
+            return false;
+          }
+        }
+
+        function initWhenReady() {
+          if (initDnD()) return;
+          setTimeout(initWhenReady, 200);
+        }
+        initWhenReady();
+      })();
+    </script>
+  </body>
+</html>
+

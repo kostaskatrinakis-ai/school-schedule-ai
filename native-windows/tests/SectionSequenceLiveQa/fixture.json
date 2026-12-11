@@ -1,0 +1,188 @@
+{
+  "school_name": "My School",
+  "director_teacher_id": null,
+  "deputy_teacher_id": null,
+  "school_type": "gymnasium",
+  "schedule_frame": {
+    "days": [
+      "Monday",
+      "Tuesday"
+    ],
+    "periods_per_day": 4
+  },
+  "teachers": [
+    {
+      "id": "QA_T1",
+      "name": "Καθηγητής 1",
+      "specialty": null,
+      "max_weekly_hours": 23,
+      "is_special_education": false
+    },
+    {
+      "id": "QA_T2",
+      "name": "Καθηγητής 2",
+      "specialty": null,
+      "max_weekly_hours": 23,
+      "is_special_education": false
+    },
+    {
+      "id": "QA_T3",
+      "name": "Καθηγητής 3",
+      "specialty": null,
+      "max_weekly_hours": 23,
+      "is_special_education": false
+    }
+  ],
+  "external_schools": [],
+  "external_teaching": [],
+  "teacher_travel": [],
+  "teacher_workload_targets": [],
+  "subjects": [
+    {
+      "id": "S1",
+      "name": "Γαλλικά",
+      "is_lab": false,
+      "required_room_id": null
+    },
+    {
+      "id": "S2",
+      "name": "Τεχνολογία",
+      "is_lab": false,
+      "required_room_id": null
+    },
+    {
+      "id": "S3",
+      "name": "Οικιακή Οικονομία",
+      "is_lab": false,
+      "required_room_id": null
+    }
+  ],
+  "sections": [
+    {
+      "id": "A",
+      "name": "Α1",
+      "grade": "1",
+      "count": 10,
+      "is_teaching_group": false,
+      "member_section_ids": [],
+      "member_student_counts": {},
+      "member_student_numbers": {},
+      "parallel_group_id": null,
+      "group_subject_ids": [],
+      "rotation": null,
+      "responsible_teacher_id": null
+    },
+    {
+      "id": "B",
+      "name": "Α2",
+      "grade": "1",
+      "count": 10,
+      "is_teaching_group": false,
+      "member_section_ids": [],
+      "member_student_counts": {},
+      "member_student_numbers": {},
+      "parallel_group_id": null,
+      "group_subject_ids": [],
+      "rotation": null,
+      "responsible_teacher_id": null
+    }
+  ],
+  "rooms": [],
+  "teaching_requirements": [
+    {
+      "id": "R1",
+      "teacher_id": "QA_T1",
+      "subject_id": "S1",
+      "section_id": "A",
+      "hours_per_week": 1,
+      "assignment_type": "A/B",
+      "is_co_teaching": false,
+      "co_teacher_id": null,
+      "room_id": null
+    },
+    {
+      "id": "R2",
+      "teacher_id": "QA_T2",
+      "subject_id": "S2",
+      "section_id": "A",
+      "hours_per_week": 1,
+      "assignment_type": "A/B",
+      "is_co_teaching": false,
+      "co_teacher_id": null,
+      "room_id": null
+    },
+    {
+      "id": "R3",
+      "teacher_id": "QA_T3",
+      "subject_id": "S3",
+      "section_id": "A",
+      "hours_per_week": 1,
+      "assignment_type": "A/B",
+      "is_co_teaching": false,
+      "co_teacher_id": null,
+      "room_id": null
+    }
+  ],
+  "constraints": [],
+  "solver_rules": {
+    "enforce_teacher_conflicts": true,
+    "enforce_section_conflicts": true,
+    "enforce_room_conflicts": true,
+    "enforce_assignment_coverage": true,
+    "enforce_lab_compatibility": true,
+    "enforce_max_continuous": false,
+    "avoid_student_gaps": false,
+    "enforce_teacher_daily_presence": false,
+    "enforce_different_days_for_short_subjects": false,
+    "max_continuous_hours": 3,
+    "optimize_teacher_gaps": true,
+    "optimize_gap_fairness": false,
+    "gap_fairness_weight": 10,
+    "optimize_section_gaps": true,
+    "optimize_fair_distribution": true,
+    "optimize_daily_load_balance": false,
+    "optimize_first_last_period_distribution": true,
+    "solver_time_budget_seconds": 0,
+    "solver_workers": 1,
+    "solver_engine": "ortools",
+    "fet_executable": null
+  },
+  "emergency_plans": [],
+  "base_schedule": {
+    "scheduled_assignments": [
+      {
+        "requirement_id": "R1",
+        "entries": []
+      },
+      {
+        "requirement_id": "R2",
+        "entries": []
+      },
+      {
+        "requirement_id": "R3",
+        "entries": []
+      }
+    ]
+  },
+  "duty_posts": [],
+  "duty_assignments": [],
+  "duty_excluded_teacher_ids": [],
+  "wordpress_publish": {
+    "enabled": false,
+    "site_url": "",
+    "page_id": "",
+    "username": "",
+    "application_password": "",
+    "publish_status": "publish"
+  },
+  "assistant_settings": {
+    "provider": "codex_sdk_auth0",
+    "codex_require_auth0": true,
+    "codex_admin_write": true,
+    "codex_allow_network": true,
+    "telegram_relay_enabled": false,
+    "telegram_bot_token": "",
+    "telegram_chat_id": "",
+    "telegram_last_update_id": 0
+  }
+}

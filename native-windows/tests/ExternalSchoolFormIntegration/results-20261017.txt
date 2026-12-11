@@ -1,0 +1,13 @@
+ISOLATED_DATA_ROOT=C:\Users\kostaskatrinakis\AppData\Local\Temp\SchoolScheduleAI-FormIntegration-5c43a4bc0436477aa20cf101a5bc5927
+PASS same-campus save, unknown-school isolation, real JSON/SQLite persistence.
+PASS repeated save and reopened form without duplicates.
+PASS remote travel 1/2, timetable clipping, return to same campus, manual travel retained.
+PASS grid replacement removes old period without duplicate insertion.
+PASS simultaneous SaveCommitment guard.
+EXPECTED_CONFLICT=Έλεγχος Windows — Τρίτη, 4η ώρα: οι δηλώσεις στα «Σχολείο ελέγχου Windows» και «Σχολείο σύγκρουσης» συμπίπτουν. Ο εκπαιδευτικός δεν μπορεί να βρίσκεται σε δύο σχολεία την ίδια ώρα. Διόρθωσε μία από τις δύο δηλώσεις.
+PASS actual engine conflict is atomic and draft remains editable.
+PASS all-day unknown hours persisted and reopened without duplicates.
+PASS editing existing full day to known teaching without duplication.
+PASS stale form rejected atomically after another form saves.
+PASS: 136 actual Windows form-to-engine integration assertions.
+LIMITATION: Headless actual form handlers; this does not assert live Windows pointer, screen layout, or native modal interaction.
