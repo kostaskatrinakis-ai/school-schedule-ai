@@ -124,8 +124,26 @@ and `native-windows/runtime/requirements-windows.txt`.
 | xlrd | 2.0.2 | BSD License |
 | yarl | 1.24.2 | Apache-2.0 |
 
-## Note on HEIC image support
+## HEIC image support: freely copyable components
 
-The `pillow_heif` package ships prebuilt codec libraries (libheif, libde265 and
-x265) under LGPL and GPL licenses. Their license texts are included with the
-package in `pillow_heif-*.dist-info/licenses/LICENSES_bundled.txt`.
+To read HEIC photos, the Windows package includes the `pillow_heif` binary
+package. That package bundles codec libraries which are free software, and the
+binary package as a whole is distributed under the GPL, version 2:
+
+| Library | Version | License | Source code |
+|---|---|---|---|
+| libheif | 1.23.6 | LGPL-3.0 | https://github.com/strukturag/libheif/tree/v1.23.6 |
+| libde265 | 1.1.3 | LGPL-3.0 | https://github.com/strukturag/libde265/tree/v1.1.3 |
+| x265 | 4.3 | GPL-2.0 | https://github.com/Multicorewareinc/x265/tree/4.3 |
+| MinGW-w64 runtime (libgcc, libstdc++, libwinpthread) | as bundled | GPL-3.0 with GCC exception, MIT, BSD | https://sourceforge.net/p/mingw-w64/mingw-w64/ |
+
+**You may copy, modify and redistribute these libraries freely, under their own
+licenses.** The restrictions of the School Schedule AI license do not apply to
+them. Their full license texts ship inside the package, in
+`runtime/.python/Lib/site-packages/pillow_heif-*.dist-info/licenses/`.
+
+**Μπορείτε να αντιγράφετε, να τροποποιείτε και να αναδιανέμετε ελεύθερα αυτές
+τις βιβλιοθήκες, σύμφωνα με τις δικές τους άδειες.** Οι περιορισμοί της άδειας
+του School Schedule AI δεν ισχύουν γι' αυτές. Τα πλήρη κείμενα των αδειών τους
+βρίσκονται μέσα στο πακέτο, στον φάκελο
+`runtime/.python/Lib/site-packages/pillow_heif-*.dist-info/licenses/`.

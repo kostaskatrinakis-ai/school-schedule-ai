@@ -53,6 +53,14 @@ the Greek text prevails.
    παρούσα άδεια δεν περιορίζει τα δικαιώματα που σας δίνουν εκείνες οι
    άδειες για τα αντίστοιχα στοιχεία.
 
+   Ειδικότερα, οι απαγορεύσεις της παραγράφου 3 ΔΕΝ ισχύουν για τα
+   στοιχεία τρίτων. Αυτά μπορείτε να τα αντιγράφετε, να τα τροποποιείτε
+   και να τα αναδιανέμετε ελεύθερα, σύμφωνα με τη δική τους άδεια. Αυτό
+   αφορά ιδίως τις βιβλιοθήκες ανάγνωσης φωτογραφιών HEIC (libheif,
+   libde265, x265), που διατίθενται με τις άδειες LGPL και GPL. Οι
+   άδειες και οι διευθύνσεις του πηγαίου κώδικά τους αναφέρονται στο
+   THIRD-PARTY-NOTICES.md.
+
 6. Καμία εγγύηση
    Το Λογισμικό παρέχεται «ως έχει», χωρίς καμία εγγύηση, ρητή ή σιωπηρή.
    Τα προγράμματα που παράγει πρέπει να ελέγχονται από το σχολείο πριν
@@ -114,6 +122,14 @@ PROPRIETARY SOFTWARE LICENSE
    under their own licenses (see THIRD-PARTY-NOTICES.md). This license
    does not restrict the rights those licenses give you for those
    components.
+
+   In particular, the restrictions in section 3 do NOT apply to the
+   third-party components. You may copy, modify and redistribute those
+   freely, under their own licenses. This applies notably to the
+   libraries that read HEIC photos (libheif, libde265, x265), which are
+   provided under the LGPL and GPL licenses. Their licenses and the
+   addresses of their source code are listed in
+   THIRD-PARTY-NOTICES.md.
 
 6. No warranty
    The Software is provided "as is", without warranty of any kind, express

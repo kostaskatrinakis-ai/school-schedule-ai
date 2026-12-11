@@ -10,6 +10,33 @@
 
 ---
 
+## Στιγμιότυπα · Screenshots
+
+Το σχολείο και τα ονόματα στις εικόνες είναι φανταστικά.
+The school and the names in the pictures are fictional.
+
+**Ο βοηθός AI: γράφετε τι θέλετε με απλά λόγια** · The AI assistant: you type what you want in plain language
+
+![Ο βοηθός AI με ένα αίτημα για έκτακτο πρόγραμμα](native-windows/docs/images/05-assistant.png)
+
+**Εβδομαδιαίο πρόγραμμα τμήματος** · Weekly timetable of a class
+
+![Εβδομαδιαίο πρόγραμμα τμήματος](native-windows/docs/images/01-schedule-class.png)
+
+**Συνολικό πρόγραμμα εκπαιδευτικών** · Timetable of all teachers
+
+![Συνολικό πρόγραμμα εκπαιδευτικών](native-windows/docs/images/02-schedule-teachers.png)
+
+**Εφημερίες: δίκαιη κατανομή του φορτίου** · Duty roster: the load is shared fairly
+
+![Κατανομή εφημεριών ανά εκπαιδευτικό](native-windows/docs/images/03-duties.png)
+
+**Περιορισμοί: διαθεσιμότητα ανά ημέρα και ώρα για κάθε εκπαιδευτικό** · Constraints: availability per day and period for each teacher
+
+![Πλέγμα διαθεσιμότητας εκπαιδευτικού](native-windows/docs/images/04-constraints.png)
+
+---
+
 ## Ελληνικά
 
 ### Με μια ματιά
@@ -135,7 +162,9 @@ cd native-windows
 
 Το School Schedule AI είναι **ιδιόκτητο λογισμικό**. © 2026 Konstantinos Katrinakis. Με επιφύλαξη παντός δικαιώματος.
 
-Μπορείτε να χρησιμοποιείτε δωρεάν την επίσημη εφαρμογή για το πρόγραμμα του σχολείου σας. **Δεν επιτρέπεται** η αντιγραφή, η τροποποίηση, η αναδιανομή ή η χρήση του κώδικα σε άλλα έργα χωρίς γραπτή άδεια. Οι πλήρεις όροι βρίσκονται στο αρχείο [LICENSE](LICENSE) και οι άδειες του λογισμικού τρίτων στο [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
+Μπορείτε να χρησιμοποιείτε δωρεάν την επίσημη εφαρμογή για το πρόγραμμα του σχολείου σας. **Δεν επιτρέπεται** η αντιγραφή, η τροποποίηση, η αναδιανομή ή η χρήση του κώδικα σε άλλα έργα χωρίς γραπτή άδεια. Οι πλήρεις όροι βρίσκονται στο αρχείο [LICENSE](LICENSE).
+
+Η απαγόρευση αφορά μόνο τον κώδικα του School Schedule AI. Το λογισμικό τρίτων που περιέχει το πακέτο, όπως οι βιβλιοθήκες ανάγνωσης φωτογραφιών HEIC, αντιγράφεται ελεύθερα με τους δικούς του όρους· δείτε το [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
 
 ---
 
@@ -264,4 +293,6 @@ More in [native-windows/README.md](native-windows/README.md) (in Greek) and in t
 
 School Schedule AI is **proprietary software**. © 2026 Konstantinos Katrinakis. All rights reserved.
 
-You may use the official app free of charge for your school's timetable. Copying, modifying, redistributing or reusing the code in other projects is **not permitted** without written permission. The full terms are in [LICENSE](LICENSE), and the licenses of third-party software are in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
+You may use the official app free of charge for your school's timetable. Copying, modifying, redistributing or reusing the code in other projects is **not permitted** without written permission. The full terms are in [LICENSE](LICENSE).
+
+The restriction covers only School Schedule AI's own code. The third-party software in the package, such as the libraries that read HEIC photos, may be copied freely under its own terms; see [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
