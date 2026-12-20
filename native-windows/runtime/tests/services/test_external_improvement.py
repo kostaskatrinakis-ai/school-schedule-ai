@@ -12,7 +12,7 @@ from tests.services.test_timetable_improvement import Manager
 from tests.solvers.test_quality_upgrade import fixture
 
 def school():
-    data = fixture(); data.teachers[0].name = "Κατρινάκης Κωνσταντίνος"; data.teachers[0].max_weekly_hours = 16
+    data = fixture(); data.teachers[0].name = "Δοκιμάκης Άλκης"; data.teachers[0].max_weekly_hours = 16
     data.external_schools = [ExternalSchool(id="EXT", name="Άλλο Γυμνάσιο")]
     data.external_teaching = [ExternalTeaching(id="E", teacher_id="T1", school_id="EXT", day="Monday", periods=[2])]
     return data
@@ -39,10 +39,10 @@ def test_invalid_plan(field, value):
     with pytest.raises(ValueError): validate_improvement_intent(raw, school())
 
 def test_simple_request_and_compound_safety():
-    intent = workload_intent("Ο Κατρινάκης να έχει συνολικά 4 ώρες την ημέρα μαζί με το άλλο σχολείο", school())
+    intent = workload_intent("Ο Δοκιμάκης να έχει συνολικά 4 ώρες την ημέρα μαζί με το άλλο σχολείο", school())
     assert intent.actions[0].teacher_workload_target.daily_hours == 4 and not intent.actions[0].teacher_workload_target.hard
-    assert workload_intent("Ο Κατρινάκης να έχει 16 στο δικό μας και 4 στο άλλο σχολείο, συνολικά 4 ώρες την ημέρα", school()) is None
-    assert workload_intent("Ο Κατρινάκης να έχει συνολικά 4 ώρες την ημέρα και η Two να σχολάει 5η", school()) is None
+    assert workload_intent("Ο Δοκιμάκης να έχει 16 στο δικό μας και 4 στο άλλο σχολείο, συνολικά 4 ώρες την ημέρα", school()) is None
+    assert workload_intent("Ο Δοκιμάκης να έχει συνολικά 4 ώρες την ημέρα και η Two να σχολάει 5η", school()) is None
 
 def test_context_excludes_private_settings():
     data = school()

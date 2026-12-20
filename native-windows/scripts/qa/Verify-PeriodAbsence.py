@@ -20,10 +20,23 @@ from types import SimpleNamespace
 data = SchoolScheduleInput.model_validate_json(source.read_text(encoding='utf-8-sig'))
 original = data.model_dump(mode='json')
 manager = SimpleNamespace(data=data)
-prepared = prepare_emergency_request(data, {'text': 'αυριο θα λειπει ο κατρινακης της 2 πρωτες ωρες βγαλε ενα εκτακτο προγραμμα'})
+# This regression expects a particular three-teacher absence with a supervision gap.
+# Supply those IDs locally for the selected fixture. Never commit school identifiers.
+absent_ids = [x.strip() for x in os.environ.get('SSA_QA_ABSENT_TEACHER_IDS', '').split(',') if x.strip()]
+if len(absent_ids) != 3 or len(set(absent_ids)) != 3 or not set(absent_ids) <= {t.id for t in data.teachers}:
+    raise ValueError('Set SSA_QA_ABSENT_TEACHER_IDS to three distinct teacher IDs from the test profile.')
+requested = os.environ.get('SSA_QA_TEACHER_ID')
+for teacher in data.teachers:
+    if not teacher.name.strip() or (requested and teacher.id != requested):
+        continue
+    prepared = prepare_emergency_request(data, {'text': f'αυριο θα λειπει ο {teacher.name.split()[0]} τις 2 πρωτες ωρες βγαλε ενα εκτακτο προγραμμα'})
+    if prepared.get('status') == 'ok' and prepared['interpretation']['teacher_id'] == teacher.id:
+        break
+else:
+    raise ValueError('No unambiguous teacher found in the test profile for tomorrow.')
 (evidence/'real-request.json').write_text(json.dumps(prepared, ensure_ascii=False, indent=2), encoding='utf-8')
 assert prepared['status'] == 'ok', prepared
-payload = prepared['payload'] | dict(time_budget_seconds=90, solver_workers=4)
+payload = prepared['payload'] | dict(time_budget_seconds=90, solver_workers=1)
 partial = generate_emergency(payload, manager)
 (evidence/'real-partial.json').write_text(json.dumps(partial, ensure_ascii=False, indent=2), encoding='utf-8')
 assert partial['status'] == 'ok', partial.get('errors')
@@ -35,8 +48,8 @@ for entry in plan.repaired_schedule.entries():
         assert entry.slot.period not in payload['absent_teacher_periods'].get(teacher, [])
 assert data.model_dump(mode='json') == original
 
-full = generate_emergency(dict(day='Monday', absent_teacher_ids=['T_14D881BAB9C5', 'T_65AB27E12723', 'T_81ACAB25FCC9'],
-    solver_workers=4, time_budget_seconds=90), manager)
+full = generate_emergency(dict(day='Monday', absent_teacher_ids=absent_ids,
+    solver_workers=1, time_budget_seconds=90), manager)
 (evidence/'real-full-day.json').write_text(json.dumps(full, ensure_ascii=False, indent=2), encoding='utf-8')
 assert full['status'] == 'ok', full.get('errors')
 assert any(g['section_name'] == 'Α2' for g in full['emergency_plan']['supervision_gaps']), full['emergency_plan']['supervision_gaps']
@@ -46,7 +59,7 @@ assert data.model_dump(mode='json') == original
 raw = json.loads(source.read_text(encoding='utf-8-sig'))
 raw['base_schedule'] = {'scheduled_assignments': []}
 raw['emergency_plans'] = []
-raw['solver_rules']['solver_workers'] = 4
+raw['solver_rules']['solver_workers'] = 1
 raw['solver_rules']['solver_time_budget_seconds'] = 180
 Path('school_data.json').write_text(json.dumps(raw, ensure_ascii=False), encoding='utf-8')
 from src.state_manager import StateManager

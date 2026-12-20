@@ -12,7 +12,7 @@ def school(include_home=False):
     subjects = [Subject(id=sid, name=name) for sid, name in
                 [("IT_GYM", "Πληροφορική"), ("TECH_GYM", "Τεχνολογία"), ("HOME_ECON_GYM", "Οικιακή Οικονομία")]]
     teachers = [Teacher(id=sid, name=name, max_weekly_hours=20) for sid, name in
-                [("IT_GYM", "Κρινάκη Ειρήνη"), ("TECH_GYM", "Κατρινάκης Κωνσταντίνος"), ("HOME_ECON_GYM", "Εκπαιδευτικός δοκιμής")]]
+                [("IT_GYM", "Δοκιμάδου Ειρήνη"), ("TECH_GYM", "Δοκιμάκης Άλκης"), ("HOME_ECON_GYM", "Εκπαιδευτικός δοκιμής")]]
     assignments = [Assignment(id=f"R_{i}_{sid}", teacher_id=sid, subject_id=sid,
                               section_id=g.id, hours_per_week=h)
                    for i, g in enumerate(groups) for sid, h in hours.items()
@@ -47,7 +47,7 @@ def test_nonrotation_resource_conflict_still_uses_teacher_and_class_names():
     data.sync_core_from_legacy()
     overlap = [i for i in validate_school_input(data) if i.code == "parallel_group_teacher_overlap"]
     assert len(overlap) == 1
-    assert "Κρινάκη Ειρήνη" in overlap[0].message
+    assert "Δοκιμάδου Ειρήνη" in overlap[0].message
     assert "Α1" in overlap[0].message
     assert "χρειάζεται 4 ώρες" in overlap[0].message
     assert "είναι 2 ώρες" in overlap[0].message

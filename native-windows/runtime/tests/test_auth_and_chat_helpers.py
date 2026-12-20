@@ -233,9 +233,9 @@ class ChatHelperTests(unittest.TestCase):
                 base_schedule=SimpleNamespace(scheduled_assignments=[]),
             )
         )
-        with patch("src.ui.chat_page.answer_data_query", return_value="Ο/Η Κατρινάκης έχει 12 ώρες."):
+        with patch("src.ui.chat_page.answer_data_query", return_value="Ο/Η Δοκιμάκης έχει 12 ώρες."):
             context = _build_codex_verified_data_context(
-                "πόσες ώρες έχει ο κατρινάκης",
+                "πόσες ώρες έχει ο δοκιμάκης",
                 fake_state_manager,
             )
         self.assertIn("Verified app data context", context)

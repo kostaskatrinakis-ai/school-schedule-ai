@@ -100,9 +100,9 @@ def test_day_specific_source_restrictions_keep_their_day_scope(kind,value,period
 def test_multiple_uncertain_names_are_clarified_separately():
     from src.services.photo_import_clarifications import clarifications
     extraction = PhotoExtraction.model_validate({"teachers":[
-        {"name":"Παπαδάκη Μαρία","certain":False,"evidence":"row 1"},
+        {"name":"Παραδείγματος Μαρία","certain":False,"evidence":"row 1"},
         {"name":"Παππά Ελένη","certain":False,"evidence":"row 2"}],
-        "questions":["Πώς γράφονται τα ονόματα Παπαδάκη Μαρία και Παππά Ελένη;"]})
+        "questions":["Πώς γράφονται τα ονόματα Παραδείγματος Μαρία και Παππά Ελένη;"]})
     planned = plan_import(SchoolScheduleInput().model_dump(mode="json"), extraction)
     questions = clarifications(extraction.model_dump(mode="json"), planned["rows"])
     assert len(questions) == 2

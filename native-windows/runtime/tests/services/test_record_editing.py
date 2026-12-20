@@ -32,7 +32,7 @@ def payload(school, kind, changes):
 
 
 @pytest.mark.parametrize("kind,changes", [
-    ("teachers", {"name": "Μαρία Παπαδάκη", "specialty": "ΠΕ02", "max_weekly_hours": 21}),
+    ("teachers", {"name": "Μαρία Παραδείγματος", "specialty": "ΠΕ02", "max_weekly_hours": 21}),
     ("subjects", {"name": "Νεοελληνική Γλώσσα", "is_lab": True}),
     ("sections", {"name": "Α1 Γενικής Παιδείας", "count": 24}),
     ("rooms", {"name": "Κεντρική αίθουσα", "capacity": 30}),

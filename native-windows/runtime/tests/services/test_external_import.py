@@ -33,7 +33,7 @@ def no_live_codex(monkeypatch):
 def manager(tmp_path, monkeypatch):
     import src.state_manager as state
     data = school(16, ('Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'))
-    data.teachers[0].name = 'Κατρινάκης Κωνσταντίνος'
+    data.teachers[0].name = 'Δοκιμάκης Άλκης'
     data.teachers.append(Teacher(id='T2', name='Κισσίδου Μαρία', max_weekly_hours=20))
     data.external_schools = [ExternalSchool(id='OTHER', name='Άλλο σχολείο')]
     data.assignments[0].schedule_entries = [
@@ -60,7 +60,7 @@ def apply(manager, result, selected=None, **kwargs):
 
 def test_optional_subject_and_section_are_previewed_and_saved_without_local_assignments(manager, tmp_path):
     source = tmp_path / 'με_μαθήματα.csv'
-    source.write_text('Καθηγητής;Ημέρα;Ώρες;Μάθημα;Τμήμα\nΚατρινάκης;Πέμπτη;1;Μαθηματικά;Γ2\nΚατρινάκης;Πέμπτη;2;Φυσική;Β1\n', encoding='utf-8')
+    source.write_text('Καθηγητής;Ημέρα;Ώρες;Μάθημα;Τμήμα\nΔοκιμάκης;Πέμπτη;1;Μαθηματικά;Γ2\nΔοκιμάκης;Πέμπτη;2;Φυσική;Β1\n', encoding='utf-8')
     before = manager.data.model_copy(deep=True)
     result = preview(manager, files=[str(source)])
     assert result['status'] == 'ok', result
@@ -73,7 +73,7 @@ def test_optional_subject_and_section_are_previewed_and_saved_without_local_assi
 
 def test_greek_csv_local_preview_apply_preserves_local_sixteen_and_schedule(manager, tmp_path):
     file = tmp_path / 'ώρες.csv'
-    file.write_text('\ufeffΚαθηγητής;Ημέρα;Ώρες\nΚατρινάκης;Πέμπτη;1 - 2\nΚατρινάκης;Παρασκευή;1-2\n', encoding='utf-8')
+    file.write_text('\ufeffΚαθηγητής;Ημέρα;Ώρες\nΔοκιμάκης;Πέμπτη;1 - 2\nΔοκιμάκης;Παρασκευή;1-2\n', encoding='utf-8')
     before = manager.data.model_copy(deep=True)
     result = preview(manager, files=[str(file)])
     assert result['status'] == 'ok' and not result['saved']

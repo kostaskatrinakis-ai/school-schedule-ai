@@ -6,7 +6,7 @@ Updated 2026-10-13. This design applies to the native macOS and Windows applicat
 
 The assistant resolves a school request against real local records and the current date, produces a checked proposal, and reports whether anything was saved. A temporary absence never creates recurring unavailability or deletes a teacher or teaching requirement. Generating a proposal does not accept it or replace the regular timetable.
 
-The supported local example is: “αυριο θα λειπει ο κατρινακης της 2 πρωτες ωρες βγαλε ενα εκτακτο προγραμμα”. The interpreter resolves tomorrow to an ISO date and school weekday, resolves the actual teacher, and uses periods `[1, 2]`. Accents and final sigma do not affect matching. Duplicate surnames, unspecified periods, non-school dates and unsupported compound conditions produce clarification instead of a guessed destructive interpretation. The local route works without an external model session. More general assistant requests continue through the existing authenticated agent and tool catalog.
+The supported local example is: “αυριο θα λειπει ο δοκιμακης της 2 πρωτες ωρες βγαλε ενα εκτακτο προγραμμα”. The interpreter resolves tomorrow to an ISO date and school weekday, resolves the actual teacher, and uses periods `[1, 2]`. Accents and final sigma do not affect matching. Duplicate surnames, unspecified periods, non-school dates and unsupported compound conditions produce clarification instead of a guessed destructive interpretation. The local route works without an external model session. More general assistant requests continue through the existing authenticated agent and tool catalog.
 
 ## Staged contracts
 

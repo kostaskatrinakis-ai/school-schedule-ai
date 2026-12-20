@@ -55,7 +55,7 @@ class CodexActionTests(unittest.TestCase):
         from tests.services.test_assistant_school_edits import school
         self.manager.save_data(school())
         with patch.object(cli, "_engine", return_value=FakeEngine([])), patch.object(cli, "StateManager", return_value=self.manager):
-            result = cli._chat({"prompt": "Αφαίρεσε την ανάθεση Ροδανθάκη στο Γ2"})
+            result = cli._chat({"prompt": "Αφαίρεσε την ανάθεση Δειγματίδου στο Γ2"})
         self.assertTrue(result["saved"], result)
         self.assertEqual(self.manager.load_data().teaching_requirements, [])
 

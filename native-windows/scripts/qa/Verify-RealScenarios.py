@@ -13,7 +13,11 @@ from src.services.timetable_agent_control import assistant_local_payload
 manager = StateManager()
 original = manager.data.model_copy(deep=True)
 weekly = original.base_schedule.model_dump(mode='json')
-teacher = next(t for t in original.teachers if 'Κατρινάκης' in t.name)
+monday = {e.teacher_id for e in original.base_schedule.entries() if e.slot.day.value == 'Monday'}
+requested = os.environ.get('SSA_QA_TEACHER_ID')
+teacher = next((t for t in original.teachers if t.id in monday and (not requested or t.id == requested)), None)
+if teacher is None:
+    raise ValueError('The test needs a teacher scheduled on Monday in the isolated profile.')
 section = next(s for s in original.sections if s.name == 'Α1' and not s.is_teaching_group)
 combined = original.emergency_plans[0]
 checked_plan(original, combined)

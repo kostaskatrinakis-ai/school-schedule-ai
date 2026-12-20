@@ -15,7 +15,7 @@ def manager(tmp_path,monkeypatch):
     monkeypatch.chdir(tmp_path)
     monkeypatch.setattr("src.codex_agent_wrapper.CodexAgentWrapper.get_status",lambda *_:{"authenticated":False})
     manager=StateManager()
-    data=SchoolScheduleInput(teachers=[Teacher(id="T",name="Κατρινάκης Κωνσταντίνος",max_weekly_hours=16)])
+    data=SchoolScheduleInput(teachers=[Teacher(id="T",name="Δοκιμάκης Άλκης",max_weekly_hours=16)])
     data.assistant_settings.telegram_bot_token="fixture-telegram-secret-123"
     data.wordpress_publish.application_password="fixture-wordpress-secret-456"
     manager.save_data(data)

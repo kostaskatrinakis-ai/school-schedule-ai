@@ -161,7 +161,7 @@ cd native-windows
 
 ### Άδεια
 
-Το School Schedule AI είναι **ιδιόκτητο λογισμικό**. © 2026 Konstantinos Katrinakis. Με επιφύλαξη παντός δικαιώματος.
+Το School Schedule AI είναι **ιδιόκτητο λογισμικό**. © 2026. Με επιφύλαξη παντός δικαιώματος.
 
 Μπορείτε να χρησιμοποιείτε δωρεάν την επίσημη εφαρμογή για το πρόγραμμα του σχολείου σας. **Δεν επιτρέπεται** η αντιγραφή, η τροποποίηση, η αναδιανομή ή η χρήση του κώδικα σε άλλα έργα χωρίς γραπτή άδεια. Οι πλήρεις όροι βρίσκονται στο αρχείο [LICENSE](LICENSE).
 
@@ -293,7 +293,7 @@ More in [native-windows/README.md](native-windows/README.md) (in Greek) and in t
 
 ### License
 
-School Schedule AI is **proprietary software**. © 2026 Konstantinos Katrinakis. All rights reserved.
+School Schedule AI is **proprietary software**. © 2026. All rights reserved.
 
 You may use the official app free of charge for your school's timetable. Copying, modifying, redistributing or reusing the code in other projects is **not permitted** without written permission. The full terms are in [LICENSE](LICENSE).
 

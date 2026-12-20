@@ -7,7 +7,7 @@ description: Full-day and partial-day absence interpretation, same-day lossless 
 
 Read the accepted base timetable, school frame and actual teacher/section IDs. Use `prepare-emergency-request` for a simple dated single-teacher request; it returns a validated interpretation or one clarification without saving. Always inspect its receipt. For compound requests resolve all entities with `inspect-school` and construct the same documented payload explicitly; do not drop clauses that the simple interpreter cannot express.
 
-For “αύριο θα λείπει ο Κατρινάκης τις 2 πρώτες ώρες, βγάλε ένα έκτακτο πρόγραμμα”:
+For “αύριο θα λείπει ο Δοκιμάκης τις 2 πρώτες ώρες, βγάλε ένα έκτακτο πρόγραμμα”:
 
 - Resolve tomorrow using the current local date; preserve ISO `target_date` and its matching `day`. A weekend/non-school day needs clarification. Match the actual teacher record; a duplicated surname needs a choice.
 - Send `absent_teacher_ids: []`, `absent_teacher_periods: {"resolved_teacher_id": [1,2]}`. “2 πρώτες” means periods 1 AND 2, not just 2 and never a full-day absence. Do not use permanent set-availability-grid or delete the teacher/requirements.

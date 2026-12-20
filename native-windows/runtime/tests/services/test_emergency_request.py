@@ -9,14 +9,14 @@ from tests.services.test_emergency_day_repair import fixture
 class EmergencyRequestTests(unittest.TestCase):
     def setUp(self):
         self.data = fixture()
-        self.data.teachers[0].name = 'Κατρινάκης Κωνσταντίνος'
+        self.data.teachers[0].name = 'Δοκιμάκης Άλκης'
 
     def parse(self, text, today=date(2026, 10, 18)):
         return prepare_emergency_request(self.data, {'text': text}, today=today)
 
     def test_exact_user_phrase_and_greek_number_variants(self):
         for hours in ['της 2 πρωτες ωρες', 'τις δύο πρώτες ώρες', 'την 1η και 2η ώρα', 'από 1η μέχρι την 2η ώρα']:
-            result = self.parse('αυριο θα λειπει ο κατρινακης ' + hours + ' βγαλε ενα εκτακτο προγραμμα')
+            result = self.parse('αυριο θα λειπει ο δοκιμακης ' + hours + ' βγαλε ενα εκτακτο προγραμμα')
             self.assertEqual(result['status'], 'ok', result)
             self.assertEqual(result['payload']['day'], 'Monday')
             self.assertEqual(result['payload']['target_date'], '2026-10-19')
@@ -26,13 +26,13 @@ class EmergencyRequestTests(unittest.TestCase):
             self.assertFalse(result['saved'])
 
     def test_ambiguous_hours_or_name_do_not_start_a_solver(self):
-        for text in ['αύριο δεν θα λείπει ο Κατρινάκης', 'αύριο Κατρινάκης 1η ώρα και απουσία τμήματος Α1', 'αύριο Κατρινάκης λίγες ώρες', 'Κατρινάκης τις 2 πρώτες ώρες', 'αύριο Κατρινάκης 8η ώρα']:
+        for text in ['αύριο δεν θα λείπει ο Δοκιμάκης', 'αύριο Δοκιμάκης 1η ώρα και απουσία τμήματος Α1', 'αύριο Δοκιμάκης λίγες ώρες', 'Δοκιμάκης τις 2 πρώτες ώρες', 'αύριο Δοκιμάκης 8η ώρα']:
             self.assertNotIn('payload', self.parse(text), text)
-        self.data.teachers[1].name = 'Κατρινάκης Νίκος'
-        self.assertNotIn('payload', self.parse('αύριο Κατρινάκης 1η ώρα'))
+        self.data.teachers[1].name = 'Δοκιμάκης Νίκος'
+        self.assertNotIn('payload', self.parse('αύριο Δοκιμάκης 1η ώρα'))
 
     def test_weekend_not_silently_mapped_to_monday(self):
-        self.assertNotIn('payload', self.parse('αύριο Κατρινάκης 1η ώρα', date(2026, 10, 16)))
+        self.assertNotIn('payload', self.parse('αύριο Δοκιμάκης 1η ώρα', date(2026, 10, 16)))
 
     def test_invalid_period_ranges_are_rejected_before_allocation(self):
         maximum = self.data.schedule_frame.periods_per_day
@@ -50,7 +50,7 @@ class EmergencyRequestTests(unittest.TestCase):
                    side_effect=AssertionError('Invalid hours must not allocate a range')):
             for hours in invalid_hours:
                 with self.subTest(hours=hours[:80]):
-                    result = self.parse('αύριο Κατρινάκης ' + hours)
+                    result = self.parse('αύριο Δοκιμάκης ' + hours)
                     self.assertEqual(result['status'], 'needs_clarification')
                     self.assertNotIn('payload', result)
                     self.assertFalse(result['saved'])
@@ -62,17 +62,17 @@ class EmergencyRequestTests(unittest.TestCase):
             (f'από {maximum} έως {maximum} ώρα', [maximum]),
         ]:
             with self.subTest(hours=hours):
-                result = self.parse('αύριο Κατρινάκης ' + hours)
+                result = self.parse('αύριο Δοκιμάκης ' + hours)
                 self.assertEqual(result['status'], 'ok', result)
                 self.assertEqual(result['payload']['absent_teacher_periods'], {'T1': expected})
 
     def test_full_day_remains_distinct(self):
-        result = self.parse('αύριο Κατρινάκης όλη την ημέρα')
+        result = self.parse('αύριο Δοκιμάκης όλη την ημέρα')
         self.assertEqual(result['payload']['absent_teacher_ids'], ['T1'])
         self.assertEqual(result['payload']['absent_teacher_periods'], {})
 
     def test_skills_are_routed_and_loaded_for_the_users_phrase(self):
-        names = selected_skills('αύριο θα λείπει ο Κατρινάκης τις 2 πρώτες ώρες βγάλε έκτακτο')
+        names = selected_skills('αύριο θα λείπει ο Δοκιμάκης τις 2 πρώτες ώρες βγάλε έκτακτο')
         self.assertIn('school-emergency', names)
         self.assertIn('school-reasoning', names)
         instructions = skill_instructions(names)
@@ -91,7 +91,7 @@ class EmergencyRequestTests(unittest.TestCase):
             shutil.copytree(runtime / 'src', root / 'src', ignore=shutil.ignore_patterns('__pycache__'))
             (root / 'school_data.json').write_text(self.data.model_dump_json(), encoding='utf-8')
             result = subprocess.run([sys.executable, '-X', 'utf8', '-B', str(root / 'scripts/timetable_agent_control.py'), 'prepare-emergency-request'],
-                input=json.dumps({'text': '2026-10-19 Κατρινάκης τις 2 πρώτες ώρες'}, ensure_ascii=False), text=True,
+                input=json.dumps({'text': '2026-10-19 Δοκιμάκης τις 2 πρώτες ώρες'}, ensure_ascii=False), text=True,
                 encoding='utf-8', capture_output=True, timeout=30)
             self.assertTrue(result.stdout.strip(), f"{result.returncode}: {result.stderr}")
             value = json.loads(result.stdout)

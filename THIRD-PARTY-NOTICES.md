@@ -147,3 +147,18 @@ them. Their full license texts ship inside the package, in
 του School Schedule AI δεν ισχύουν γι' αυτές. Τα πλήρη κείμενα των αδειών τους
 βρίσκονται μέσα στο πακέτο, στον φάκελο
 `runtime/.python/Lib/site-packages/pillow_heif-*.dist-info/licenses/`.
+
+## Optional external FET / Προαιρετικό εξωτερικό FET
+
+[FET](https://lalescu.ro/liviu/fet/) by Liviu Lalescu and Volker Dirr is
+licensed under the [GNU Affero General Public License, version 3](https://opensource.org/license/agpl-3-0).
+FET is installed separately and is not included in this package. School Schedule AI
+can run `fet-cl.exe` as a separate local process and exchange XML files with it.
+
+Το [FET](https://lalescu.ro/liviu/fet/) των Liviu Lalescu και Volker Dirr
+διατίθεται με την [GNU AGPLv3](https://opensource.org/license/agpl-3-0).
+Το FET εγκαθίσταται χωριστά και δεν περιλαμβάνεται στο πακέτο.
+Το School Schedule AI μπορεί να εκτελέσει το `fet-cl.exe` ως ξεχωριστή
+τοπική διεργασία και να ανταλλάξει μαζί του αρχεία XML.
+
+[Official FET download / Επίσημη λήψη FET](https://lalescu.ro/liviu/fet/download.html)

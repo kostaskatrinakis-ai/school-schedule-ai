@@ -60,7 +60,7 @@ def test_invalid_or_unclear_group_is_not_partially_added(changes):
 
 def test_existing_conflicting_hours_and_other_teacher_are_preserved():
     first = plan_import(school(), extraction())
-    for changed in (extraction(hours_per_section=3, total_hours=9), extraction(teacher="Παπαδάκη Ελένη")):
+    for changed in (extraction(hours_per_section=3, total_hours=9), extraction(teacher="Παραδείγματος Ελένη")):
         result = plan_import(first["candidate"], changed)
         assert result["candidate"] == first["candidate"]
         assert result["review_count"] == 1
