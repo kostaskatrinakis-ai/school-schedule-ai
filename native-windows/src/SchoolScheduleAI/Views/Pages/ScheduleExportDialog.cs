@@ -24,6 +24,7 @@ public sealed class ScheduleExportDialog(AppServices services,JsonObject school,
         var calendarTarget=new ComboBox{HorizontalAlignment=HorizontalAlignment.Stretch};
         var dutyNote=new TextBlock{TextWrapping=Avalonia.Media.TextWrapping.Wrap};
         var ascNote=new TextBlock{Text="Εξάγεται το αποθηκευμένο βασικό πρόγραμμα σε αρχείο aSc XML με ενσωματωμένη δήλωση UTF-8. Η κωδικοποίηση εφαρμόζεται αυτόματα, χωρίς μετατροπή του αρχείου.",TextWrapping=Avalonia.Media.TextWrapping.Wrap};
+        var fetNote = new TextBlock { Text = FetWorkflow.ExportNotice, TextWrapping = Avalonia.Media.TextWrapping.Wrap };
         void UpdateTargets()
         {
             var selectedScope=(calendarScope.SelectedItem as EntityChoice)?.Id??"all";
@@ -37,6 +38,7 @@ public sealed class ScheduleExportDialog(AppServices services,JsonObject school,
             var kind=(format.SelectedItem as EntityChoice)?.Id;
             var calendar=kind=="ics";
             ascNote.IsVisible=kind=="asc";
+            fetNote.IsVisible = kind == "fet";
             dated.IsVisible=calendar;dates.IsVisible=calendar;duties.IsVisible=calendar;
             calendarScope.IsVisible=calendar;calendarTarget.IsVisible=calendar && (calendarScope.SelectedItem as EntityChoice)?.Id!="all";dutyNote.IsVisible=calendar;
             selected.IsVisible=kind=="pdf";selected.IsEnabled=kind=="pdf" && !string.IsNullOrEmpty(entityId) && (scope is "teacher" or "section");
@@ -79,7 +81,7 @@ public sealed class ScheduleExportDialog(AppServices services,JsonObject school,
             }catch(OperationCanceledException){}catch(Exception e){status.Text=e.Message;}finally{export.IsEnabled=true;}
         };
         var close=new Button{Content="Κλείσιμο"};close.Click+=(_,_)=>window.Close();
-        window.MaxHeight=800;window.Content=new ScrollViewer{Content=new StackPanel{Margin=new Thickness(24),Spacing=14,Children={format,ascNote,selected,calendarScope,calendarTarget,dated,dates,duties,dutyNote,status,export,close}}};
+        window.MaxHeight=800;window.Content=new ScrollViewer{Content=new StackPanel{Margin=new Thickness(24),Spacing=14,Children={format,ascNote,fetNote,selected,calendarScope,calendarTarget,dated,dates,duties,dutyNote,status,export,close}}};
         await window.ShowFittedDialogAsync(services.Dialogs.Owner!);
     }
 }

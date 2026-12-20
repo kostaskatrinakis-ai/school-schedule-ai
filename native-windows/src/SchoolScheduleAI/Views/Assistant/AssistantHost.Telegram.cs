@@ -9,6 +9,10 @@ public sealed partial class AssistantHost
 {
     private async Task<TelegramAssistantResult> TelegramAssistantReply(TelegramInboundMessage inbound, CancellationToken token)
     {
+        var request = RemoveGreekDiacritics(inbound.PromptText).ToLowerInvariant();
+        if (inbound.Attachments.Any(a => a.Path.EndsWith(".fet", StringComparison.OrdinalIgnoreCase) || a.Path.EndsWith(".ssa.json", StringComparison.OrdinalIgnoreCase)) ||
+            (request.Contains("fet") && (request.Contains("εισαγωγ") || request.Contains("import"))))
+            return TelegramAssistantResult.TextOnly("Η εισαγωγή FET χρειάζεται τοπική προεπισκόπηση και επιβεβαίωση. Άνοιξε «Πρόγραμμα → Εισαγωγή FET» στην εφαρμογή.");
         var model = await Dispatcher.UIThread.InvokeAsync(CurrentModel);
         var effort = await Dispatcher.UIThread.InvokeAsync(CurrentEffort);
         var tier = await Dispatcher.UIThread.InvokeAsync(CurrentServiceTier);
@@ -79,8 +83,8 @@ public sealed partial class AssistantHost
             var output = Path.Combine(directory, "school_schedule.fet");
             var result = await _services.Engine.ControlAsync("export-fet", new JsonObject { ["path"] = output }, token);
             if (string.Equals(result["status"]?.ToString(), "ok", StringComparison.OrdinalIgnoreCase) && File.Exists(output))
-                return new TelegramAssistantResult("Έστειλα το αρχείο FET στο chat.", [new TelegramOutboundDocument(output, "School Schedule FET")]);
-            return TelegramAssistantResult.TextOnly(MessageFromResult(result));
+                return new TelegramAssistantResult("Έστειλα μόνο το .fet. Περιέχει δεδομένα του σχολείου. Τα συνοδευτικά αρχεία παραμένουν ιδιωτικά.", [new TelegramOutboundDocument(output, "School Schedule FET")]);
+            return TelegramAssistantResult.TextOnly("Η εξαγωγή FET δεν ολοκληρώθηκε. Έλεγξε τη συμβατότητα στην εφαρμογή.");
         }
         if (normalized.Contains("excel") || normalized.Contains("xlsx") || normalized.Contains("αρχειο") || normalized.Contains("file"))
         {

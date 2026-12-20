@@ -27,3 +27,10 @@ telegram_conversations.json
 .school-backups/
 schedule_archives/
 *.write.lock
+
+# Private timetable exchanges, comparisons and FET solver artifacts
+fet_trials/
+.fet-comparisons/
+*.fet
+*.ssa.json
+*.mapping.json

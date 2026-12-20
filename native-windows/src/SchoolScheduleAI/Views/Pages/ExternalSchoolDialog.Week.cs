@@ -87,7 +87,9 @@ public sealed partial class ExternalSchoolDialog
                     var periods = ExternalSchoolDisplay.Periods(original["periods"]).Where(p => selected.Remove((day, p))).ToArray();
                     if (periods.Length == 0) continue;
                     var updated = original.DeepClone().AsObject();
-                    updated["subject_name"] = _subjectName.Text?.Trim() ?? ""; updated["section_name"] = _sectionName.Text?.Trim() ?? "";
+                    // Keep optional fields absent on imported rows when only the school changes.
+                    if (_subjectName.Text?.Trim() is { Length: > 0 } subject) updated["subject_name"] = subject;
+                    if (_sectionName.Text?.Trim() is { Length: > 0 } section) updated["section_name"] = section;
                     updated["periods"] = new JsonArray(periods.Select(p => (JsonNode?)JsonValue.Create(p)).ToArray());
                     commitments.Add(updated);
                 }

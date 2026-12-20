@@ -31,9 +31,18 @@ public sealed partial class SchedulePage
     }
     private async Task ImportFet()
     {
-        var path = await Services.Dialogs.OpenFileAsync("Εισαγωγή FET", ["*.fet"]);
-        if (path is null || !await Services.Dialogs.ConfirmAsync("Εισαγωγή FET", "Η εισαγωγή μπορεί να αντικαταστήσει τα δεδομένα του σχολείου. Να συνεχίσω;")) return;
-        await Command("import-fet", new() { ["path"] = path }); await ReloadAsync();
+        if (!await FetImportDialog.ShowAsync(Services)) return;
+        _locked.Clear();
+        await ReloadAsync();
+    }
+    private async Task CompareSolvers()
+    {
+        if (_candidate is not null)
+        {
+            await Services.Dialogs.InfoAsync("Εκκρεμής πρόταση", "Αποδέξου ή απόρριψε πρώτα την εκκρεμή πρόταση προγράμματος.");
+            return;
+        }
+        if (await FetComparisonDialog.ShowAsync(Services, School)) await ReloadAsync();
     }
     private async Task Report()
     {

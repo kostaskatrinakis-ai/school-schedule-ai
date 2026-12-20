@@ -12,7 +12,7 @@ public sealed partial class SchedulePage
 {
     private readonly ContentControl _preflight = new();
     private Button? _lockButton;
-    private ResponsiveActionPanel? _scheduleActions;
+    private WrapPanel? _scheduleActions;
     protected override async Task RenderAsync()
     {
         Body.Children.Clear();
@@ -27,13 +27,21 @@ public sealed partial class SchedulePage
         var create = ScheduleAction("Δημιουργία", "schedule", Generate, ScheduleData.B(workflow, "can_create"));
         create.Classes.Add("primary");
         ToolTip.SetTip(create, ScheduleData.B(workflow, "has_valid_schedule") ? "Υπάρχει έγκυρο πρόγραμμα — συνέχισε με Βελτίωση" : "Δημιουργία Προγράμματος");
-        var actions = new ResponsiveActionPanel { Children = { create, ScheduleAction("Επεξεργασία", "edit", OpenEditor, hasSchedule), _lockButton, ScheduleAction("Βελτίωση", "assistant", Improve, ScheduleData.B(workflow, "can_improve")), ScheduleAction("Αναφορά", "report", Report, hasSchedule) } };
-        _scheduleActions = actions;
-        if (_solverDiagnostics is not null) actions.Children.Add(ScheduleAction("Diagnostics", "validation", Diagnostics));
-        actions.Children.Add(ScheduleAction("Επαναφόρτωση", "reload", ReloadArchive)); actions.Children.Add(ScheduleAction("Διαγραφή", "trash", Clear, hasSchedule));
-        Body.Children.Add(actions);
+        var actions = new List<Control>
+        {
+            create, ScheduleAction("Επεξεργασία", "edit", OpenEditor, hasSchedule), _lockButton,
+            ScheduleAction("Βελτίωση", "assistant", Improve, ScheduleData.B(workflow, "can_improve")),
+            ScheduleAction("Αναφορά", "report", Report, hasSchedule)
+        };
+        if (_solverDiagnostics is not null) actions.Add(ScheduleAction("Diagnostics", "validation", Diagnostics));
+        actions.Add(ScheduleAction("Επαναφόρτωση", "reload", ReloadArchive));
+        actions.Add(ScheduleAction("Διαγραφή", "trash", Clear, hasSchedule));
+        _scheduleActions = NativeLayout.Row(actions.ToArray());
+        Body.Children.Add(_scheduleActions);
+        Body.Children.Add(NativeLayout.Row(ExportMenu(), Action("Λήψη HTML", () => ExportFormat("html")),
+            Action("Εισαγωγή FET", ImportFet), Action("Εξαγωγή FET", () => ExportFormat("fet")),
+            Action("Σύγκριση λύσεων OR-Tools και FET", CompareSolvers)));
         if (LastImprovementView.Create(lastImprovement) is { } lastImprovementCard) Body.Children.Add(lastImprovementCard);
-        Body.Children.Add(NativeLayout.Row(ExportMenu(), Action("Λήψη HTML", () => ExportFormat("html"))));
         Body.Children.Add(Ui.Secondary("Η Βελτίωση αναζητά καλύτερη κάλυψη προτιμήσεων και ήπιων περιορισμών, με διατήρηση των υποχρεωτικών κανόνων και των κλειδωμένων τοποθετήσεων."));
         Body.Children.Add(Ui.Card("Excel Προγράμματος", new StackPanel { Spacing = 10, Children = {
             NativeLayout.Row(Action("Εξαγωγή aSc XML (UTF-8)", () => ExportFormat("asc")), Action("Εισαγωγή XML aSc", AscXml)),

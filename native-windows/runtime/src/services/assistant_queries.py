@@ -450,10 +450,14 @@ def _answer_schedule_slot_query(
 
 
 def answer_data_query(prompt: str, state_manager) -> Optional[str]:
+    normalized = normalize_query_text(prompt)
+    if ("fet" in normalized and any(k in normalized for k in
+            ("συγκρι", "εξηγ", "καλυτερ", "τι να κρατησ", "να προτιμησ", "ποια λυση", "compare", "explain"))):
+        from src.services.fet_comparison import explain_latest
+        return explain_latest(getattr(state_manager, "file_path", None))
     if not looks_like_data_query(prompt):
         return None
 
-    normalized = normalize_query_text(prompt)
     if looks_like_validation_query(prompt):
         return state_manager.get_validation_summary(
             title="### Έλεγχος πληρότητας και ορθότητας δεδομένων",

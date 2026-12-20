@@ -72,6 +72,10 @@ class ORToolsSolverAdapter:
         random_seed: Optional[int] = None,
         checkpoint_path: Optional[str] = None,
     ) -> SolveResult:
+        from src.solvers.fet_source import source_only
+        if source_only(payload):
+            return SolveResult(status="UNSUPPORTED", feasible=False,
+                               diagnostics=["Οι ειδικοί περιορισμοί του αρχείου απαιτούν επίλυση με το FET."])
         if not HAS_ORTOOLS:
             return SolveResult(status="DEPENDENCY_MISSING", feasible=False, diagnostics=["OR-Tools is not installed."])
 

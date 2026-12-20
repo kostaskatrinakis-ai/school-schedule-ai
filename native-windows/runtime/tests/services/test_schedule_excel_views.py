@@ -114,15 +114,15 @@ class ScheduleExcelViewsTests(unittest.TestCase):
         self.assertEqual(book['Σ Τ Α1']['C6'].value, 'Α( | Α(\nTO | =L')
         self.assertIn('Γερμανικά', cell.comment.text)
 
-    def test_legacy_language_suffix_is_preserved_in_display_and_full_comment(self):
+    def test_legacy_language_uses_registered_names_in_display_and_full_comment(self):
         payload = sample().model_dump(mode='json')
         payload['sections'].append({'id': 'S1_FR', 'name': 'Α1 (Γαλλικά)', 'grade': 'Α', 'count': 12})
         payload['teaching_requirements'][0]['section_id'] = 'S1_FR'
         payload['base_schedule']['scheduled_assignments'][0]['entries'][0]['section_id'] = 'S1_FR'
         data = SchoolScheduleInput.model_validate(payload)
         book = load_workbook(BytesIO(export_schedule_views(data, data.base_schedule)))
-        self.assertEqual(book['Τ Α1']['C6'].value.splitlines()[0], 'Γαλλικά [FR]')
-        self.assertEqual(book['Συνολικό Εκπαιδευτικών']['E6'].value, 'Α1\nΓαλλικά  FR')
+        self.assertEqual(book['Τ Α1']['C6'].value.splitlines()[0], 'Γαλλικά')
+        self.assertEqual(book['Συνολικό Εκπαιδευτικών']['E6'].value, 'Α1\nΓαλλ')
         self.assertIn('Α1 (Γαλλικά)', book['Τ Α1']['C6'].comment.text)
 
     def test_actual_participants_do_not_restore_absent_support_teacher_in_either_mode(self):

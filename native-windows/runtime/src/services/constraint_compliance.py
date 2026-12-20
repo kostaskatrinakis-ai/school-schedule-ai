@@ -174,7 +174,7 @@ def evaluate_constraint_compliance(
                         if second - first >= gap_days:
                             satisfied += 1
                 desc = f"Μάθημα {subject_id}: απόσταση ημερών ≥ {gap_days}"
-            results.append(ConstraintComplianceResult(constraint.id, desc, "", satisfied, max(total, 1), is_hard))
+            results.append(ConstraintComplianceResult(constraint.id, desc, "", satisfied, total, is_hard))
             continue
 
         if scope == "section" and ct == ConstraintType.SECTION_SUBJECT_SEQUENCE:
@@ -190,14 +190,14 @@ def evaluate_constraint_compliance(
             if limit:
                 total = 0
                 satisfied = 0
-                for dv in day_values:
+                for dv in rule_days(data, constraint):
                     periods_list = section_day_periods.get((section_id, dv), [])
                     if periods_list:
                         total += 1
                         if max(periods_list) <= int(limit):
                             satisfied += 1
                 desc = f"Τμήμα {section_id}: σχολάει μέχρι {limit}η ώρα"
-                results.append(ConstraintComplianceResult(constraint.id, desc, "", satisfied, max(total, 1), is_hard))
+                results.append(ConstraintComplianceResult(constraint.id, desc, "", satisfied, total, is_hard))
             continue
 
         if scope == "global":
@@ -297,13 +297,14 @@ def evaluate_constraint_compliance(
                     if gaps == 0:
                         satisfied += 1
             desc = f"{t_id} χωρίς κενά"
-            results.append(ConstraintComplianceResult(constraint.id, desc, t_id, satisfied, max(total, 1), is_hard))
+            results.append(ConstraintComplianceResult(constraint.id, desc, t_id, satisfied, total, is_hard))
 
         # --- TEACHER_AVOID_FIRST_PERIOD / AVOID_FIRST_PERIOD ---
         elif ct in (ConstraintType.TEACHER_AVOID_FIRST_PERIOD, ConstraintType.AVOID_FIRST_PERIOD):
-            total = len(day_values)
+            selected_days = rule_days(data, constraint)
+            total = len(selected_days)
             satisfied = sum(
-                1 for dv in day_values
+                1 for dv in selected_days
                 if not teacher_schedule.get((t_id, dv, 1), False)
             )
             desc = f"{t_id} αποφυγή 1ης ώρας"
@@ -311,9 +312,10 @@ def evaluate_constraint_compliance(
 
         # --- AVOID_LAST_PERIOD ---
         elif ct == ConstraintType.AVOID_LAST_PERIOD:
-            total = len(day_values)
+            selected_days = rule_days(data, constraint)
+            total = len(selected_days)
             satisfied = sum(
-                1 for dv in day_values
+                1 for dv in selected_days
                 if not teacher_schedule.get((t_id, dv, num_periods), False)
             )
             desc = f"{t_id} αποφυγή τελευταίας ώρας"
@@ -355,6 +357,8 @@ def evaluate_constraint_compliance(
             results.append(ConstraintComplianceResult(constraint.id, target_hours_description(constraint),
                 t_id, total - units, total, is_hard))
 
+        # Daily load rules apply only on worked days. With no applicable
+        # days, percentage() is 100 by construction, not a failed 0/1.
         # --- MAX_DAILY_HOURS ---
         elif ct == ConstraintType.MAX_DAILY_HOURS:
             limit = getattr(constraint, "max_hours", None) or getattr(constraint, "period", None)
@@ -368,7 +372,7 @@ def evaluate_constraint_compliance(
                         if len(periods_list) <= int(limit):
                             satisfied += 1
                 desc = f"{t_id} έως {limit} ώρες/μέρα"
-                results.append(ConstraintComplianceResult(constraint.id, desc, t_id, satisfied, max(total, 1), is_hard))
+                results.append(ConstraintComplianceResult(constraint.id, desc, t_id, satisfied, total, is_hard))
 
         # --- MIN_DAILY_HOURS ---
         elif ct == ConstraintType.MIN_DAILY_HOURS:
@@ -383,7 +387,7 @@ def evaluate_constraint_compliance(
                         if len(periods_list) >= int(minimum):
                             satisfied += 1
                 desc = f"{t_id} τουλάχιστον {minimum} ώρες όταν έρχεται"
-                results.append(ConstraintComplianceResult(constraint.id, desc, t_id, satisfied, max(total, 1), is_hard))
+                results.append(ConstraintComplianceResult(constraint.id, desc, t_id, satisfied, total, is_hard))
 
         elif ct == ConstraintType.MAX_GAPS_PER_WEEK:
             weekly_gaps = 0
@@ -410,7 +414,7 @@ def evaluate_constraint_compliance(
                         if gaps <= int(max_gaps):
                             satisfied += 1
                 desc = f"{t_id} έως {max_gaps} κενά/μέρα"
-                results.append(ConstraintComplianceResult(constraint.id, desc, t_id, satisfied, max(total, 1), is_hard))
+                results.append(ConstraintComplianceResult(constraint.id, desc, t_id, satisfied, total, is_hard))
 
         # --- TEACHER_CONSECUTIVE_SUBJECT ---
         elif ct == ConstraintType.TEACHER_CONSECUTIVE_SUBJECT:
@@ -462,7 +466,7 @@ def evaluate_constraint_compliance(
                     if second - first >= gap_days:
                         satisfied += 1
             desc = f"{t_id}: απόσταση ημερών μαθήματος ≥ {gap_days}"
-            results.append(ConstraintComplianceResult(constraint.id, desc, t_id, satisfied, max(total, 1), is_hard))
+            results.append(ConstraintComplianceResult(constraint.id, desc, t_id, satisfied, total, is_hard))
 
         # --- TEACHER_DESIRED_GAPS ---
         elif ct == ConstraintType.TEACHER_DESIRED_GAPS:
@@ -470,12 +474,8 @@ def evaluate_constraint_compliance(
             total = 0
             satisfied = 0
             for dv in rule_days(data,constraint):
-                periods_list = sorted(teacher_day_periods.get((t_id, dv), []))
-                if len(periods_list) >= 2:
-                    total += 1
-                    gaps = gap_count(t_id, dv)
-                    if gaps == desired:
-                        satisfied += 1
+                total += 1
+                satisfied += int(gap_count(t_id, dv) == desired)
             desc = f"{t_id} θέλει {desired} κενά/μέρα"
             results.append(ConstraintComplianceResult(constraint.id, desc, t_id, satisfied, max(total, 1), is_hard))
 

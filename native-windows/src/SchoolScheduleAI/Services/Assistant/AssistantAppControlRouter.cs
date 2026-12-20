@@ -123,9 +123,17 @@ public sealed class AssistantAppControlRouter(AppServices services)
         if (ContainsAny(normalized, "ημερολογ", "ics", "ical", "calendar") && ContainsAny(normalized, "εξαγωγ", "export", "ληψη"))
             return await ExportIcsControl(normalized, token);
         if (normalized.Contains("fet") && ContainsAny(normalized, "εισαγωγ", "import"))
-            return await ImportControl("import-fet", "Εισαγωγή FET", ["*.fet"], new JsonObject(), token, "path", "Εισαγωγή FET", "Η εισαγωγή FET μπορεί να αντικαταστήσει βασικά δεδομένα. Να συνεχίσω;");
+        {
+            if (!await FetImportDialog.ShowAsync(services, token)) return "Δεν εφαρμόστηκε εισαγωγή FET.";
+            await services.RequestNavigationAsync("schedule");
+            return "Η εισαγωγή FET ολοκληρώθηκε με αντίγραφο ασφαλείας.";
+        }
         if (normalized.Contains("fet") && ContainsAny(normalized, "εξαγωγ", "export", "αρχειο", "ληψη"))
-            return await ExportControl("export-fet", "Εξαγωγή FET", "school_schedule.fet", ["*.fet"], new JsonObject(), token, "path");
+        {
+            var school = await services.Store.LoadAsync(token);
+            await new ScheduleExportDialog(services, school, "all", null, "fet").ShowAsync();
+            return "Άνοιξα την εξαγωγή FET. " + FetWorkflow.ExportNotice;
+        }
         if (normalized.Contains("pdf") && ContainsAny(normalized, "εξαγωγ", "export", "ληψη"))
         {
             var path = await services.Dialogs.SaveFileAsync("Εξαγωγή PDF", "school_schedule.pdf", ["*.pdf"]);
@@ -167,10 +175,8 @@ public sealed class AssistantAppControlRouter(AppServices services)
         return MessageFromResult(result, "Η εξαγωγή ολοκληρώθηκε.");
     }
 
-    private async Task<string> ImportControl(string command, string title, string[] patterns, JsonObject payload, CancellationToken token, string pathKey, string? confirmTitle = null, string? confirmMessage = null)
+    private async Task<string> ImportControl(string command, string title, string[] patterns, JsonObject payload, CancellationToken token, string pathKey)
     {
-        if (confirmTitle is not null && !await services.Dialogs.ConfirmAsync(confirmTitle, confirmMessage ?? "Να συνεχίσω;"))
-            return "Ακυρώθηκε η εισαγωγή.";
         var path = await services.Dialogs.OpenFileAsync(title, patterns);
         if (path is null)
             return "Ακυρώθηκε η εισαγωγή.";

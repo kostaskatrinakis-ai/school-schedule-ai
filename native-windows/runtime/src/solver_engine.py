@@ -81,6 +81,8 @@ class SchoolScheduler:
         return default_solver_max_time_seconds(env={})
 
     def _candidate_adapters(self):
+        from src.solvers.fet_source import require_native_engine
+        require_native_engine(self.input)
         if self.input.solver_rules.solver_engine == "fet":
             from src.solvers.fet_adapter import FETSolverAdapter
             return [FETSolverAdapter()]

@@ -364,6 +364,7 @@ class AssistantSettings(BaseModel):
 
 
 class SchoolScheduleInput(CoreSchoolScheduleInput):
+    fet_source: Optional[dict[str, Any]] = Field(default=None, repr=False)
     emergency_plans: list[EmergencyPlan] = Field(default_factory=list)
     wordpress_publish: WordPressPublishSettings = Field(default_factory=WordPressPublishSettings)
     assistant_settings: AssistantSettings = Field(default_factory=AssistantSettings)

@@ -62,6 +62,59 @@ class PublishWindowsTests(unittest.TestCase):
         self.assertEqual([p.name for p in self.current.parent.iterdir()], [publisher.NAME])
         self.assertFalse(list((self.project / ".build-release").glob("publish-*")))
 
+    def package_zip(self, destination):
+        return subprocess.run([sys.executable, "-I", "-B", str(SCRIPTS / "Package-Zip.py"),
+                               str(self.source), str(destination)], cwd=self.root, capture_output=True,
+                              text=True, timeout=30)
+
+    def test_private_entries_rejected_by_both_packagers_before_writing(self):
+        destination = self.root / "existing.zip"
+        destination.write_bytes(b"unaltered")
+        for name in ("runtime/.python/Lib/site-packages/BIN/launcher.exe",
+                     ".CoDeX/config.toml", "runtime/nested/AUTH.json", "credentials.json",
+                     "runtime/.python/Lib/site-packages/module/.env.local", "runtime/.env",
+                     "runtime/nested/SCHOOL_DATA.json", "profiles/demo/settings.json",
+                     "runtime/app_data.sqlite3-wal", "runtime/.school-backups/test.zip",
+                     "auth/session.txt", "runtime/logs/debug.txt", "local/app.log.1",
+                     "runtime/example.fet", "demo.ssa.json", "demo.mapping.json"):
+            with self.subTest(name=name):
+                # Separate fixtures ensure forbidden empty directories cannot mask later cases.
+                self.source = self.root / ("fixture-" + str(len(list(self.root.iterdir()))))
+                self.make_package(self.source, "fixture")
+                private = self.source / name
+                private.parent.mkdir(parents=True, exist_ok=True)
+                private.write_text("fixture")
+                with self.assertRaisesRegex(ValueError, "User data"):
+                    self.publish()
+                self.assertFalse(self.current.exists())
+                result = self.package_zip(destination)
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn("User data", result.stderr)
+                self.assertEqual(destination.read_bytes(), b"unaltered")
+
+    def test_third_party_auth_modules_are_preserved(self):
+        names = ["runtime/.python/Lib/site-packages/" + module for module in (
+            "auth0/management/logs.py", "auth0/management/secrets/__init__.py",
+            "google/auth/__init__.py", "example/bin/tool.py")]
+        for name in names:
+            path = self.source / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text("# example module")
+        destination = self.root / "package.zip"
+        result = self.package_zip(destination)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        for archive in (destination, self.publish()["archive"]):
+            with ZipFile(archive) as package:
+                self.assertTrue(set(names).issubset(package.namelist()))
+
+    def test_archive_rejects_windows_style_private_entry(self):
+        destination = self.root / "bad.zip"
+        with ZipFile(destination, "w") as archive:
+            archive.writestr("SchoolScheduleAI.exe", "fixture")
+            archive.writestr(r"runtime\.python\Lib\site-packages\bin\demo.exe", "fixture")
+        with self.assertRaisesRegex(ValueError, "User data"):
+            publisher.archive_fingerprint(destination)
+
     def test_first_publish_preserves_source_and_writes_verified_manifest(self):
         before = publisher.package_fingerprint(self.source)
         result = self.publish()

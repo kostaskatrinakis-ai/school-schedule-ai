@@ -548,12 +548,15 @@ class StateManager:
         raw, loaded_revision = store.read()
         data = SchoolScheduleInput(**raw)
         data.sync_legacy_from_core()
-        changed = _cleanup_two_lang_subjects(data)
-        changed = _cleanup_base_two_lang_assignments_to_teaching_groups(data) or changed
-        changed = _cleanup_base_assignments_to_existing_teaching_groups(data) or changed
-        changed = _cleanup_unscheduled_import_assignment_duplicates(data) or changed
-        changed = _cleanup_orphan_section_references(data) or changed
-        changed = _cleanup_room_name_artifacts(data) or changed
+        changed = False
+        # FET activities have explicit identities. Heuristic legacy repairs can merge them.
+        if not data.fet_source:
+            changed = _cleanup_two_lang_subjects(data)
+            changed = _cleanup_base_two_lang_assignments_to_teaching_groups(data) or changed
+            changed = _cleanup_base_assignments_to_existing_teaching_groups(data) or changed
+            changed = _cleanup_unscheduled_import_assignment_duplicates(data) or changed
+            changed = _cleanup_orphan_section_references(data) or changed
+            changed = _cleanup_room_name_artifacts(data) or changed
         if changed and loaded_revision != "missing":
             loaded_revision = store.write({**raw, **data.model_dump(mode="json")}, loaded_revision)
         elif loaded_revision != "missing":
@@ -571,11 +574,13 @@ class StateManager:
             raise ValueError("Δεν αποθηκεύτηκαν οι αλλαγές: " + " · ".join(external_errors))
         data = input_data.model_copy(deep=True)
         data.sync_core_from_legacy()
-        _cleanup_two_lang_subjects(data, ensure_catalog_subjects=ensure_catalog_subjects)
-        _cleanup_base_two_lang_assignments_to_teaching_groups(data)
-        _cleanup_base_assignments_to_existing_teaching_groups(data)
-        _cleanup_unscheduled_import_assignment_duplicates(data)
-        _cleanup_room_name_artifacts(data)
+        # FET activities have explicit identities. Heuristic legacy repairs can merge them.
+        if not data.fet_source:
+            _cleanup_two_lang_subjects(data, ensure_catalog_subjects=ensure_catalog_subjects)
+            _cleanup_base_two_lang_assignments_to_teaching_groups(data)
+            _cleanup_base_assignments_to_existing_teaching_groups(data)
+            _cleanup_unscheduled_import_assignment_duplicates(data)
+            _cleanup_room_name_artifacts(data)
         store = SchoolDataStore(self.file_path)
         original, _ = store.read()
         self._data_revision = store.write({**original, **data.model_dump(mode="json")}, self._data_revision)

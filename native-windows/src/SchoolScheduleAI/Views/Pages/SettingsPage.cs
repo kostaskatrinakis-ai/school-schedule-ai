@@ -313,8 +313,8 @@ public sealed partial class SettingsPage : UserControl
     private async Task ExportAscAsync() { var path = await _services.Dialogs.SaveFileAsync("Εξαγωγή aSc XML (UTF-8)", "asc_timetable.xml", ["*.xml"]); if (path is not null) await Show(await _services.Engine.ControlAsync("export-asc-xml", new JsonObject { ["path"] = path, ["format"] = "timetable" })); }
     private Task ExportIcsAsync() => new ScheduleExportDialog(_services, _school, "all", null, "ics").ShowAsync();
     private async Task ExportHtmlAsync() { var path = await _services.Dialogs.SaveFileAsync("Εξαγωγή HTML", "schedule.html", ["*.html"]); if (path is not null) await Show(await _services.Engine.ControlAsync("export-public-html", new JsonObject { ["output_path"] = path })); }
-    private async Task ExportFetAsync() { var path = await _services.Dialogs.SaveFileAsync("Εξαγωγή FET", "school.fet", ["*.fet"]); if (path is not null) await Show(await _services.Engine.ControlAsync("export-fet", new JsonObject { ["path"] = path })); }
-    private async Task ImportFetAsync() { var path = await _services.Dialogs.OpenFileAsync("Εισαγωγή FET", ["*.fet"]); if (path is not null) await Show(await _services.Engine.ControlAsync("import-fet", new JsonObject { ["path"] = path })); }
+    private Task ExportFetAsync() => new ScheduleExportDialog(_services, _school, "all", null, "fet").ShowAsync();
+    private async Task ImportFetAsync() { if (await FetImportDialog.ShowAsync(_services)) await _services.RequestNavigationAsync("schedule"); }
 
     private async Task Show(JsonObject result) { _output.Content = ReportView.Build(result); await LoadAsync(); _services.Refresh(); await Task.CompletedTask; }
     private Task ShowText(string text) { _output.Content = Ui.Secondary(text); return Task.CompletedTask; }

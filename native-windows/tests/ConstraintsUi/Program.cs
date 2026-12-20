@@ -12,6 +12,12 @@ using SchoolScheduleAI.Views.Pages;
 AppBuilder.Configure<Application>().UseHeadless(new AvaloniaHeadlessPlatformOptions()).SetupWithoutStarting();
 var checks = 0;
 void Check(bool value, string message) { if (!value) throw new Exception(message); checks++; }
+if (args.Contains("--fet"))
+{
+    FetWorkflowChecks.Run(Check);
+    Console.WriteLine($"PASS: {checks} FET preview, import, comparison and acceptance checks.");
+    return;
+}
 if (args.Contains("--display-names"))
 {
     DisplayNameChecks.Run(Check);

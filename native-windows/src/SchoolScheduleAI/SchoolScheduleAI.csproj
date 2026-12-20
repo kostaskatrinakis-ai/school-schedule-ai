@@ -4,7 +4,7 @@
     <Nullable>enable</Nullable><ImplicitUsings>enable</ImplicitUsings>
     <ApplicationManifest>app.manifest</ApplicationManifest><ApplicationIcon>Assets\AppIcon.ico</ApplicationIcon>
     <AssemblyName>SchoolScheduleAI</AssemblyName><RootNamespace>SchoolScheduleAI</RootNamespace>
-    <Version>1.0.0</Version><AvaloniaUseCompiledBindingsByDefault>false</AvaloniaUseCompiledBindingsByDefault>
+    <Version>1.1.0</Version><AvaloniaUseCompiledBindingsByDefault>false</AvaloniaUseCompiledBindingsByDefault>
     <EnableWindowsTargeting>true</EnableWindowsTargeting>
   </PropertyGroup>
   <ItemGroup>
@@ -23,5 +23,6 @@
       <Link>runtime\%(RecursiveDir)%(Filename)%(Extension)</Link>
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory><CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
     </Content>
+    <Content Remove="..\..\runtime\.fet-comparisons\**;..\..\runtime\fet_trials\**;..\..\runtime\**\*.fet;..\..\runtime\**\*.ssa.json;..\..\runtime\**\*.mapping.json" />
   </ItemGroup>
 </Project>

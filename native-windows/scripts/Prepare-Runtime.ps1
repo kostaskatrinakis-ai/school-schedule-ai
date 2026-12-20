@@ -27,6 +27,7 @@ if ($LASTEXITCODE -ne 0) { throw 'Python 3.12 x64 is required for preparation.' 
 New-Item -ItemType Directory -Path $Downloads -Force | Out-Null
 if (!(Test-Path $Archive)) { Invoke-WebRequest -Uri "https://www.python.org/ftp/python/$PythonVersion/python-$PythonVersion-embed-amd64.zip" -OutFile $Archive }
 if ((Get-FileHash $Archive -Algorithm SHA256).Hash.ToLowerInvariant() -ne $ArchiveHash) { throw "Python archive checksum mismatch. Remove $Archive and retry." }
+if (Test-Path -LiteralPath $Staging) { throw 'Python staging must be a new directory.' }
 try {
     Expand-Archive -Path $Archive -DestinationPath $Staging
     $SitePackages = Join-Path $Staging 'Lib\site-packages'
@@ -40,6 +41,27 @@ try {
         $PipExitCode = $LASTEXITCODE
     } finally { $ErrorActionPreference = 'Stop' }
     if ($PipExitCode -ne 0) { throw 'Windows dependency installation failed.' }
+    # pip's console launchers embed the build machine's Python path. The app
+    # imports the packages directly and never needs those launchers.
+    $Launchers = Join-Path $SitePackages 'bin'
+    if (Test-Path -LiteralPath $Launchers) {
+        if ((Split-Path $Staging -Leaf) -notmatch '^\.python-stage-[0-9a-f]{32}$' -or
+            [IO.Path]::GetFullPath($Launchers) -ne (Join-Path $Staging 'Lib\site-packages\bin')) {
+            throw 'Unexpected pip launcher staging path.'
+        }
+        foreach ($PathToCheck in @($Staging, (Join-Path $Staging 'Lib'), $SitePackages, $Launchers)) {
+            $Directory = Get-Item -LiteralPath $PathToCheck -Force
+            if (!$Directory.PSIsContainer -or ($Directory.Attributes -band [IO.FileAttributes]::ReparsePoint)) {
+                throw 'Unsafe pip launcher staging directory.'
+            }
+        }
+        foreach ($Entry in Get-ChildItem -LiteralPath $Launchers -Force) {
+            if ($Entry.PSIsContainer -or ($Entry.Attributes -band [IO.FileAttributes]::ReparsePoint)) {
+                throw 'Unexpected nested directory or link in pip launchers.'
+            }
+        }
+        Remove-Item -LiteralPath $Launchers -Recurse -Force
+    }
     @('python312.zip', '.', 'Lib/site-packages', '..', 'import site') | Set-Content (Join-Path $Staging 'python312._pth') -Encoding ascii
     $Crt = & (Join-Path $PSScriptRoot 'Stage-AppLocalCRT.ps1') -PythonDirectory $Staging -HostPython $HostPython -DownloadsDirectory $Downloads -SourceDirectory $CrtSourceDirectory -RedistributableArchive $RedistributableArchive
     & (Join-Path $PSScriptRoot 'Test-RuntimeImports.ps1') -Python (Join-Path $Staging 'python.exe')

@@ -14,7 +14,7 @@ public static class FetConnectionTools
     {
         var engineChoices=new[]{new EntityChoice("ortools","OR-Tools"),new EntityChoice("fet","FET CLI")};
         var engine=new ComboBox{ItemsSource=engineChoices,MinWidth=180};
-        var executable=Ui.Box();executable.MinWidth=420;executable.Watermark="Πλήρης διαδρομή προς fet-cl.exe";
+        var executable=Ui.Box();executable.Width=365;executable.Watermark="Πλήρης διαδρομή προς fet-cl.exe";
         var status=Ui.Secondary("Φόρτωση ρυθμίσεων FET…");
         var translated=new StackPanel{Spacing=5};
         var unsupported=new StackPanel{Spacing=5};
@@ -45,14 +45,39 @@ public static class FetConnectionTools
         }
         async Task Pick()
         {
-            var path=await services.Dialogs.OpenFileAsync("Επιλογή FET CLI",["*.exe"]);
+            if (loading) return;
+            var path=await services.Dialogs.OpenFileAsync("Επιλογή fet-cl.exe",["*.exe"]);
             if(path is null)return;
             executable.Text=path;
             await Check();
         }
+        async Task Detect()
+        {
+            if (loading) return;
+            var previous = CurrentPath();
+            loading = true;
+            try
+            {
+                Invalidate("Αναζήτηση του fet-cl.exe στον υπολογιστή…");
+                var reply = await services.Engine.ControlAsync("detect-fet", new());
+                if (CurrentPath() != previous) return;
+                var path = FetWorkflow.Text(reply, "executable");
+                if (!FetWorkflow.Success(reply) || path.Length == 0)
+                {
+                    status.Text = FetWorkflow.Failure(reply, "Δεν βρέθηκε το FET. Επίλεξε χειροκίνητα το fet-cl.exe.");
+                    return;
+                }
+                executable.Text = path;
+            }
+            catch (Exception ex) { status.Text = ex.Message; return; }
+            finally { loading = false; }
+            await Check();
+        }
         async Task Check()
         {
-            if(loading)return;loading=true;status.Text="Έλεγχος FET δυνατοτήτων…";translated.Children.Clear();unsupported.Children.Clear();
+            if(loading)return;
+            if (CurrentPath().Length == 0) { Invalidate("Πάτησε «Εντοπισμός FET» ή επίλεξε το fet-cl.exe."); return; }
+            loading=true;status.Text="Έλεγχος FET δυνατοτήτων…";translated.Children.Clear();unsupported.Children.Clear();
             var path=CurrentPath();var revision=loadedRevision;
             try
             {
@@ -86,12 +111,12 @@ public static class FetConnectionTools
             services.Refresh();
         }
         engine.SelectionChanged+=async(_,_)=>{if(suppressEvents)return;if((engine.SelectedItem as EntityChoice)?.Id=="fet")await Check();else status.Text="OR-Tools ενεργό. Οι FET δυνατότητες μένουν μόνο για έλεγχο/μετάβαση.";};
-        executable.TextChanged+=(_,_)=>{if(!suppressEvents)Invalidate("Η διαδρομή άλλαξε. Πάτησε Έλεγχος FET πριν αποθήκευση ως FET.");};
+        executable.PropertyChanged+=(_,e)=>{if(e.Property==TextBox.TextProperty&&!suppressEvents)Invalidate("Η διαδρομή άλλαξε. Πάτησε Έλεγχος FET πριν αποθήκευση ως FET.");};
         async Task SafeLoad(){try{await Load();}catch(Exception ex){Invalidate(ex.Message);}}
         var panel=new StackPanel{Spacing=10,Children={
             Ui.Secondary("Σύνδεση εξωτερικού FET CLI για εβδομαδιαία επίλυση. Το FET αποθηκεύεται ως μηχανή μόνο όταν το εκτελέσιμο είναι έγκυρο και οι τρέχοντες κανόνες μεταφράζονται πιστά."),
-            Row(Field("Μηχανή επίλυσης",engine),Field("Εκτελέσιμο FET",executable),Ui.Button("Επιλογή .exe…",Pick)),
-            Row(Ui.Button("Έλεγχος FET",Check),Ui.Button("Αποθήκευση μηχανής",Save)),
+            Row(Field("Μηχανή επίλυσης",engine),Field("Εκτελέσιμο FET",executable)),
+            Row(Ui.Button("Εντοπισμός FET",Detect),Ui.Button("Επιλογή .exe…",Pick),Ui.Button("Έλεγχος FET",Check),Ui.Button("Αποθήκευση μηχανής",Save)),
             status,
             new Expander{Header="Μεταφράζονται στο FET",IsExpanded=false,Content=translated},
             new Expander{Header="Τεχνικές λεπτομέρειες συμβατότητας",IsExpanded=false,Content=unsupported}
@@ -111,7 +136,7 @@ public static class FetConnectionTools
         var binary=result["binary"] as JsonObject;
         var available=ScheduleData.B(binary,"available");var supported=ScheduleData.B(result,"supported");
         var version=ScheduleData.S(binary,"version");var message=ScheduleData.S(binary,"message",ScheduleData.S(result,"message"));
-        status.Text=supported?"Το FET είναι διαθέσιμο για τους τρέχοντες κανόνες.":available?"Οι τρέχοντες κανόνες ή μαθητικές ομάδες χρειάζονται το ενσωματωμένο OR-Tools. Διατηρήστε αυτή την επιλογή.":"Δεν έχει συνδεθεί έγκυρη εγκατάσταση FET για Windows. Το ενσωματωμένο OR-Tools λειτουργεί ανεξάρτητα.";
+        status.Text=supported?$"Το FET {version} είναι διαθέσιμο για τους τρέχοντες κανόνες.":available?"Οι τρέχοντες κανόνες ή μαθητικές ομάδες χρειάζονται το ενσωματωμένο OR-Tools. Διατηρήστε αυτή την επιλογή.":"Δεν έχει συνδεθεί έγκυρη εγκατάσταση FET για Windows. Το ενσωματωμένο OR-Tools λειτουργεί ανεξάρτητα.";
         foreach(var text in Strings(result["translated"]))translated.Children.Add(Ui.Secondary("✓ "+text));
         foreach(var text in Strings(result["unsupported"]))unsupported.Children.Add(Ui.Secondary("• "+text));
         if(translated.Children.Count==0)translated.Children.Add(Ui.Secondary("Δεν αναφέρθηκαν μεταφρασμένα στοιχεία."));

@@ -3580,7 +3580,7 @@ def export_fet_payload(payload: str | dict[str, Any], *, state_manager: Optional
         return _result_payload(status="error", state_manager=manager, errors=[f"Μη έγκυρο FET payload: {exc}"])
 
     try:
-        from src.solvers.fet_xml import export_fet
+        from src.services.fet_exchange import export_school as export_fet
 
         resolved = Path(output_path).expanduser()
         mapping = export_fet(manager.data, resolved)
@@ -3596,81 +3596,13 @@ def export_fet_payload(payload: str | dict[str, Any], *, state_manager: Optional
     )
 
 
-def import_fet_payload(payload: str | dict[str, Any], *, state_manager: Optional[StateManager] = None) -> dict[str, Any]:
-    """Εισαγωγή σχολείου από αρχείο FET: αντικαθιστά τα βασικά δεδομένα.
-
-    Το τρέχον πρόγραμμα αρχειοθετείται πρώτα. Αντικαθίστανται:
-    σχολική δομή (μέρες/ώρες), εκπαιδευτικοί, μαθήματα, τμήματα, αίθουσες,
-    αναθέσεις και περιορισμοί διαθεσιμότητας. Πρόγραμμα/έκτακτα/εφημερίες
-    καθαρίζονται γιατί αναφέρονται σε παλιά ids.
-    """
-    manager = state_manager or StateManager()
+def import_fet_payload(payload: str | dict[str, Any], *, state_manager: Optional[StateManager] = None, preview=False) -> dict[str, Any]:
+    """Import through the same preview and revision guard for every native caller."""
+    from src.services.fet_exchange import import_school
     try:
-        parsed = _parse_json_payload(payload)
-        if not isinstance(parsed, dict):
-            raise ValueError("fet import payload must be a JSON object")
-        input_path = str(parsed.get("path") or "").strip()
-        if not input_path:
-            raise ValueError("path is required")
-    except (json.JSONDecodeError, TypeError, ValueError) as exc:
-        return _result_payload(status="error", state_manager=manager, errors=[f"Μη έγκυρο FET import payload: {exc}"])
-
-    try:
-        from src.services.fet_import import parse_fet_file
-
-        imported = parse_fet_file(input_path)
+        return import_school(_parse_json_payload(payload), preview=preview, manager=state_manager)
     except Exception as exc:
-        return _result_payload(status="error", state_manager=manager, errors=[f"Αποτυχία ανάγνωσης FET: {exc}"])
-
-    try:
-        data = manager.data.model_copy(deep=True)
-        if data.base_schedule.entries():
-            _archive_base_schedule_safely(
-                data,
-                "before_fet_import",
-                "Αρχειοθέτηση πριν από εισαγωγή FET",
-                schedule=data.base_schedule,
-            )
-
-        if imported.school_name:
-            data.school_name = imported.school_name
-        data.schedule_frame.days = [Day(day) for day in imported.days]
-        data.schedule_frame.periods_per_day = int(imported.periods_per_day)
-        data.teachers = [Teacher(**row) for row in imported.teachers]
-        data.subjects = [Subject(**row) for row in imported.subjects]
-        data.sections = [Section(**row) for row in imported.sections]
-        data.rooms = [Room(**row) for row in imported.rooms]
-        assignments = []
-        for index, row in enumerate(imported.assignments, start=1):
-            assignments.append(_assignment_from_row(dict(row), index, data))
-        data.assignments = assignments
-        constraints = []
-        for index, row in enumerate(imported.constraints, start=1):
-            constraints.append(_constraint_from_row(dict(row), index))
-        data.constraints = constraints
-        data.base_schedule = WeeklySchedule()
-        data.emergency_plans = []
-        data.duty_assignments = []
-        data.sync_legacy_from_core()
-        data.sync_core_from_legacy()
-        manager.save_data(data)
-    except Exception as exc:
-        return _result_payload(status="error", state_manager=manager, errors=[f"Αποτυχία εφαρμογής FET δεδομένων: {exc}"])
-
-    issue_counts = _safe_issue_counts(manager)
-    return _result_payload(
-        status="ok",
-        state_manager=manager,
-        saved=True,
-        warnings=list(imported.warnings),
-        applied=[
-            f"Εισαγωγή FET: {len(data.teachers)} εκπαιδευτικοί, {len(data.subjects)} μαθήματα, "
-            f"{len(data.sections)} τμήματα, {len(data.rooms)} αίθουσες, {len(assignments)} αναθέσεις, "
-            f"{len(constraints)} περιορισμοί.",
-            "Το προηγούμενο πρόγραμμα αρχειοθετήθηκε και το τρέχον πλέγμα καθαρίστηκε.",
-        ],
-        extra={"validation_counts": issue_counts},
-    )
+        return dict(status="error", saved=False, errors=[f"Εισαγωγή FET: {exc}"])
 
 
 def export_public_html_payload(payload: str | dict[str, Any], *, state_manager: Optional[StateManager] = None) -> dict[str, Any]:
@@ -4027,6 +3959,12 @@ def _run_solver(
     locked_teacher_ids=None,
 ) -> tuple[SchoolScheduleInput, ActionExecutionResult, bool]:
     execution_result = result or ActionExecutionResult()
+    from src.solvers.fet_source import require_native_engine
+    try:
+        require_native_engine(input_data)
+    except ValueError as exc:
+        execution_result.errors.append(str(exc))
+        return input_data, execution_result, False
     if input_data.solver_rules.solver_engine == "fet":
         from src.solvers.fet_capabilities import fet_capabilities
         capability = fet_capabilities(input_data, replanning_request=replanning_request)
@@ -4866,6 +4804,11 @@ def sync_app_database_payload(state_manager: Optional[StateManager] = None) -> d
 
 def run_control_command(command: str, payload: str = "") -> dict[str, Any]:
     normalized = str(command or "").strip().lower()
+    if normalized == "preview-fet":
+        return import_fet_payload(payload, preview=True)
+    if normalized in ("detect-fet", "compare-fet", "accept-fet-comparison"):
+        from src.services.fet_comparison import control_fet
+        return control_fet(normalized, json.loads(payload or "{}"))
     bulk_savers = {
         "bulk-save-teachers": bulk_save_teachers_payload,
         "bulk-save-subjects": bulk_save_subjects_payload,

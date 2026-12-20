@@ -72,7 +72,7 @@ class SubjectColorTests(unittest.TestCase):
         for sheet in book.worksheets[1:]:
             for row in sheet:
                 for cell in row:
-                    if cell.comment and f"{expected.glyph} {expected.cue}" in cell.comment.text:
+                    if cell.comment and f"{expected.glyph} · Γαλλικά" in cell.comment.text:
                         colored.append(cell)
                         self.assertEqual(cell.fill.fgColor.rgb[-6:], hex_color(expected.colors().surface))
                         self.assertEqual(cell.border.left.color.rgb[-6:], hex_color(expected.colors().accent))
@@ -80,7 +80,7 @@ class SubjectColorTests(unittest.TestCase):
         self.assertGreaterEqual(len(colored), 9)
         home = book["Προβολές"]
         self.assertTrue(home["A11"].hyperlink.location.startswith("'Προβολές'!A"))
-        self.assertTrue(any(expected.cue in str(cell.value) for row in home for cell in row))
+        self.assertFalse(any(expected.cue in str(cell.value) for row in home for cell in row))
         self.assertEqual(data.model_dump(mode="json"), before)
 
     def test_parallel_slot_styles_are_order_independent_and_keep_each_subject_label(self):
@@ -107,7 +107,7 @@ class SubjectColorTests(unittest.TestCase):
         self.assertIn('data-subject-id="custom-&quot;&lt;script&gt;"', output)
         self.assertIn("--ssp-light-surface:", output)
         self.assertIn("--ssp-dark-hc-accent:", output)
-        self.assertIn(subject_style(lesson["subject_id"]).cue, output)
+        self.assertNotIn(subject_style(lesson["subject_id"]).cue, output)
 
 
 if __name__ == "__main__":

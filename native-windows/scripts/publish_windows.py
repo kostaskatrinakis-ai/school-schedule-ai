@@ -50,14 +50,51 @@ def fingerprint(items):
     return result.hexdigest()
 
 
-def package_fingerprint(root):
-    items = []
+PRIVATE_NAMES = {
+    ".codex", ".env", ".school-backups", ".fet-comparisons", "auth.json",
+    "credentials.json", "secrets.json", "token.json", "tokens.json", "school_data.json",
+    "assistant_history.json", "telegram_conversations.json", "accepted_improvement_summary.json",
+    "workspace-drafts.json", "school-schedule-diagnostics.json", "schedule_archives", "fet_trials",
+}
+APP_PRIVATE_NAMES = {"auth", "credentials", "secrets", "log", "logs", "profiles", "preferences.json", "output"}
+
+
+def validate_distribution_path(name):
+    """Check Windows names even when a ZIP is built on another platform."""
+    parts = name.replace("\\", "/").casefold().rstrip("/").split("/")
+    third_party = False
+    for index, part in enumerate(parts):
+        if not part or ":" in part or part != part.rstrip(" ."):
+            raise ValueError("Unsafe Windows package path")
+        if index and parts[index - 1] == "site-packages" and part == "bin":
+            raise ValueError("User data must not be distributed: site-packages/bin launchers")
+        # Dependencies can ship Python modules named auth, secrets or logs.
+        # Explicit private files and launchers remain forbidden there too.
+        if part == "site-packages" and parts[:index] == ["runtime", ".python", "lib"]:
+            third_party = True
+        if (part in PRIVATE_NAMES or (not third_party and part in APP_PRIVATE_NAMES)
+                or part.startswith((".env.", "app_data.sqlite3", "school_data.json."))
+                or part.endswith((".log", ".fet", ".ssa.json", ".mapping.json"))
+                or ".log." in part):
+            raise ValueError("User data must not be distributed: private package entry")
+
+
+def distribution_files(root):
     for path in sorted(root.rglob("*")):
         if path.is_symlink() or getattr(path, "is_junction", lambda: False)():
-            raise ValueError(f"Package contains a symbolic link or junction: {path}")
-        if path.is_file() and path.name != ".DS_Store" and path.relative_to(root).as_posix() != MANIFEST:
+            raise ValueError("Package contains a symbolic link or junction")
+        name = path.relative_to(root).as_posix()
+        validate_distribution_path(name)
+        if path.is_file():
+            yield path, name
+
+
+def package_fingerprint(root):
+    items = []
+    for path, name in distribution_files(root):
+        if path.name != ".DS_Store" and name != MANIFEST:
             with path.open("rb") as stream:
-                items.append((path.relative_to(root).as_posix(), digest(stream)))
+                items.append((name, digest(stream)))
     return fingerprint(items)
 
 
@@ -76,6 +113,7 @@ def archive_fingerprint(path):
             if not entry.filename.startswith(prefix):
                 return None
             name = entry.filename[len(prefix):]
+            validate_distribution_path(name)
             if name == MANIFEST or Path(name).name == ".DS_Store":
                 continue
             with archive.open(entry) as stream:
@@ -88,11 +126,8 @@ def validate_package(root):
                  "runtime/.python/python.exe", "runtime/scripts/windows_bridge.py", "runtime/src/state_manager.py"):
         if not (root / name).is_file():
             raise ValueError(f"Incomplete Windows package: missing {name}")
-    runtime = root / "runtime"
-    for pattern in ("school_data.json", "app_data.sqlite3*", "assistant_history.json",
-                    "telegram_conversations.json", "accepted_improvement_summary.json", ".env", ".school-backups"):
-        if list(runtime.glob(pattern)):
-            raise ValueError(f"User data must not be distributed: runtime/{pattern}")
+    for _ in distribution_files(root):
+        pass
 
 
 def dated_name(releases, stamp, content_hash):
@@ -115,9 +150,9 @@ def write_archive(root, destination, content_hash, stamp):
     installed = False
     try:
         with ZipFile(pending, "x", ZIP_DEFLATED, compresslevel=6, allowZip64=True) as archive:
-            for path in sorted(root.rglob("*")):
-                if path.is_file() and path.name != ".DS_Store" and path.relative_to(root).as_posix() != MANIFEST:
-                    archive.write(path, path.relative_to(root).as_posix())
+            for path, name in distribution_files(root):
+                if path.name != ".DS_Store" and name != MANIFEST:
+                    archive.write(path, name)
             archive.writestr(MANIFEST, json.dumps({"version": 1, "built_at": stamp,
                               "content_sha256": content_hash}, sort_keys=True) + "\n")
         if archive_fingerprint(pending) != content_hash:

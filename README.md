@@ -111,6 +111,7 @@ The school and the names in the pictures are fictional.
 - **Live:** ποιος διδάσκει πού αυτή τη στιγμή.
 - **Αποθηκευμένα προγράμματα** με επαναφορά, και **έλεγχος** των δεδομένων πριν τη δημιουργία.
 - **Εξαγωγές:** Excel, PDF, HTML, ημερολόγιο (ICS), FET και aSc XML.
+- **[Σύγκριση OR-Tools και FET](native-windows/docs/05-user-guides/fet.md)** με προεπισκόπηση εισαγωγής, αντίγραφο ασφαλείας, ανάκτηση λυμένου προγράμματος και επιλογή ανάμεσα σε δύο ελεγμένες λύσεις για συμβατά σχολεία. Η επίλυση με FET απαιτεί εξωτερικό FET CLI 7.x.
 
 Ο υπολογισμός του προγράμματος γίνεται με το Google OR-Tools.
 
@@ -242,6 +243,7 @@ The app **builds the duty roster by itself**:
 - **Live view:** who is teaching where right now.
 - **Saved timetables** with restore, and **data validation** before a timetable is created.
 - **Exports:** Excel, PDF, HTML, calendar (ICS), FET and aSc XML.
+- **[OR-Tools and FET comparison](native-windows/docs/05-user-guides/fet.md)** with import preview, a verified school backup, solved timetable import and a choice of validated solutions for compatible schools. Solving with FET requires a separate FET CLI 7.x installation.
 
 The timetable is computed with Google OR-Tools.
 
