@@ -1,5 +1,9 @@
 from typing import List, Dict, Tuple
 from src.data_models import Subject, Section
+from src.gel_curriculum import (
+    GEL_HOURS, GEL_SUBJECT_NAMES, GEL_SUBJECTS, GEL_TRACKS, GEL_VIRTUAL_SUBJECTS,
+    gel_eligible, gel_grade_key, gel_subject_hours,
+)
 
 # --- GYMNASIUM (2025-2026) ---
 GYMNASIUM_SUBJECTS = [
@@ -105,29 +109,8 @@ GYMNASIUM_HOURS: Dict[str, Dict[str, int]] = {
     }
 }
 
-# --- GEL (General Lyceum) ---
-GEL_SUBJECTS = [
-    {"id": "REL_GEL", "name": "Θρησκευτικά", "is_lab": False},
-    {"id": "GLOS_GEL", "name": "Ελληνική Γλώσσα & Λογοτεχνία", "is_lab": False},
-    {"id": "HIST_GEL", "name": "Ιστορία", "is_lab": False},
-    {"id": "ALG_GEL", "name": "Άλγεβρα", "is_lab": False},
-    {"id": "GEOM_GEL", "name": "Γεωμετρία", "is_lab": False},
-    {"id": "PHYS_GEL", "name": "Φυσική", "is_lab": False},
-    {"id": "CHEM_GEL", "name": "Χημεία", "is_lab": False},
-    {"id": "BIO_GEL", "name": "Βιολογία", "is_lab": False},
-    {"id": "ENG_GEL", "name": "Αγγλικά", "is_lab": False},
-    {"id": "2LANG_GEL", "name": "Ξένη Γλώσσα 2", "is_lab": False},
-    {"id": "PE_GEL", "name": "Φυσική Αγωγή", "is_lab": False},
-    {"id": "IT_GEL", "name": "Πληροφορική (Εφαρμογές)", "is_lab": True},
-    {"id": "POL_GEL", "name": "Πολιτική Παιδεία", "is_lab": False},
-]
-
-# Simply A' Lyceum General Education default (simplification)
-GEL_HOURS_A = {
-    "REL_GEL": 2, "GLOS_GEL": 9, "HIST_GEL": 2, "ALG_GEL": 3, "GEOM_GEL": 2,
-    "PHYS_GEL": 2, "CHEM_GEL": 1, "BIO_GEL": 1, "ENG_GEL": 2, "2LANG_GEL": 2,
-    "PE_GEL": 2, "IT_GEL": 2, "POL_GEL": 2
-}
+# Compatibility with older imports. All three grades are in GEL_HOURS.
+GEL_HOURS_A = GEL_HOURS["A"]
 
 # --- EPAL (Vocational Lyceum) - General Education Only ---
 EPAL_SUBJECTS = [
@@ -167,8 +150,8 @@ def get_default_hours(school_type: str, grade: str) -> Dict[str, int]:
 
     if school_type == "gymnasium" and normalized_grade in GYMNASIUM_HOURS:
         return GYMNASIUM_HOURS[normalized_grade]
-    elif school_type == "gel" and normalized_grade == "A":
-        return GEL_HOURS_A
+    elif school_type == "gel":
+        return dict(GEL_HOURS.get(gel_grade_key(grade), {}))
     elif school_type == "epal" and normalized_grade in EPAL_HOURS:
         return EPAL_HOURS[normalized_grade]
     return {}
@@ -252,11 +235,10 @@ SUBJECT_ASSIGNMENTS = {
     "SKILLS_GYM": {"A": ["ΠΕ01", "ΠΕ02", "ΠΕ03", "ΠΕ04", "ΠΕ05", "ΠΕ06", "ΠΕ07", "ΠΕ08", "ΠΕ11", "ΠΕ78", "ΠΕ79", "ΠΕ80", "ΠΕ81", "ΠΕ82", "ΠΕ83", "ΠΕ84", "ΠΕ86", "ΠΕ87", "ΠΕ88"], "B": [], "C": []}
 }
 
-def get_eligible_teachers(subject_id: str, specialty: str, assignment_type: str = "A") -> bool:
-    """
-    Checks if a teacher's specialty is eligible for the subject/assignment type.
-    assignment_type: "A" (First/Main), "B" (Second), or "ANY"
-    """
+def get_eligible_teachers(subject_id: str, specialty: str, assignment_type: str = "A", grade=None) -> bool:
+    """Check the teacher's branch and assignment rank. GEL rules also depend on grade."""
+    if str(subject_id).endswith("_GEL"):
+        return gel_eligible(subject_id, specialty, assignment_type, grade)
     mapping = SUBJECT_ASSIGNMENTS.get(subject_id)
     if not mapping:
         return True # Default to open if unknown

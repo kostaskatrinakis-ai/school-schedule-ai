@@ -16,7 +16,7 @@ public sealed partial class SchedulePage
     protected override async Task RenderAsync()
     {
         Body.Children.Clear();
-        foreach (var control in new Control[] { _preflight, _section, _teacher, _day, _preview, _grid }) Ui.Detach(control);
+        foreach (var control in new Control[] { _preflight, _section, _group, _teacher, _day, _preview, _grid }) Ui.Detach(control);
         _candidate = Services.Session["schedule_candidate"] as JsonObject;
         _solverDiagnostics = Services.Session["schedule_solver_diagnostics"] as JsonObject;
         var workflow = await Services.Engine.ControlAsync("schedule-workflow");
@@ -47,13 +47,32 @@ public sealed partial class SchedulePage
             NativeLayout.Row(Action("Εξαγωγή aSc XML (UTF-8)", () => ExportFormat("asc")), Action("Εισαγωγή XML aSc", AscXml)),
             Ui.Secondary("Εξήγαγε το πρόγραμμα για επεξεργασία σε Excel ή αντάλλαξε δεδομένα με το aSc Timetables.") } }, ExcelActionsMenu.Create("schedule", () => ExportFormat("schedule"), ImportExcel)));
         Body.Children.Add(Card("Προέλεγχος Αναθέσεων", new StackPanel { Spacing = 10, Children = { NativeLayout.Row(Action("Επανέλεγχος", RefreshPreflight)), _preflight } }));
-        SetChoices(_section, ScheduleData.Choices(School, "sections")); SetChoices(_teacher, ScheduleData.Choices(School, "teachers"));
+        var sectionChoices = ScheduleData.Choices(School, "sections");
+        var groupIds = ScheduleData.Objects(School["sections"]).Where(s => ScheduleData.B(s, "is_teaching_group"))
+            .Select(s => ScheduleData.S(s, "id")).ToHashSet();
+        var showGroups = ScheduleData.IsGel(School) && groupIds.Count > 0;
+        if (!showGroups && _scope == "group") _scope = "section";
+        SetChoices(_section, showGroups ? sectionChoices.Where(s => !groupIds.Contains(s.Id)).ToArray() : sectionChoices);
+        SetChoices(_teacher, ScheduleData.Choices(School, "teachers"));
+        var scopes = new List<(string, string)> { ("section", "Ανά Τμήμα") };
+        _groupActions = null;
+        if (showGroups)
+        {
+            SetChoices(_group, sectionChoices.Where(s => groupIds.Contains(s.Id)).ToArray());
+            scopes.Add(("group", "Ανά ομάδα ΓΕΛ"));
+            _groupActions = NativeLayout.Row(Field("Ομάδα ΓΕΛ", _group),
+                Action("PDF επιλεγμένης ομάδας", () => new ScheduleExportDialog(Services, School, "section",
+                    SelectedId, "pdf", selectedOnly: true).ShowAsync()));
+        }
+        scopes.AddRange([("teacher", "Ανά Καθηγητή"), ("teachers", "Συνολικό Πρόγραμμα Εκπαιδευτικών"),
+            ("week", "Συνολικό Εβδομάδας"), ("day", "Ανά Ημέρα")]);
         SetChoices(_day, ScheduleData.Days(School).Select(d => new EntityChoice(d, ScheduleData.DayLabel(d))).ToArray());
         var controls = new StackPanel { Spacing = 12, Children = {
-            NativeLayout.Segments([("section", "Ανά Τμήμα"), ("teacher", "Ανά Καθηγητή"), ("teachers", "Συνολικό Πρόγραμμα Εκπαιδευτικών"), ("week", "Συνολικό Εβδομάδας"), ("day", "Ανά Ημέρα")], _scope, value => { _scope = value; RenderGrid(); }),
+            NativeLayout.Segments(scopes.ToArray(), _scope, value => { _scope = value; RenderGrid(); }),
             NativeLayout.Segments([("analytic", "Αναλυτική"), ("compact", "Συνοπτική")], _compact ? "compact" : "analytic", value => { _compact = value == "compact"; RenderGrid(); }),
             NativeLayout.Row(Field("Ημέρα", _day), Field("Τμήμα", _section), Field("Καθηγητής", _teacher)), _preview, _grid,
             Ui.Secondary("Τα χρώματα και οι ενδείξεις των μαθημάτων παραμένουν σταθερά σε όλες τις προβολές και τις εξαγωγές.") } };
+        if (_groupActions != null) controls.Children.Insert(3, _groupActions);
         Body.Children.Add(Card("Πρόγραμμα", controls));
         RenderPreview(); RenderGrid(); await RefreshPreflight();
     }
@@ -78,10 +97,11 @@ public sealed partial class SchedulePage
     private void RenderGrid()
     {
         _day.IsEnabled = _scope == "day"; _section.IsEnabled = _scope == "section"; _teacher.IsEnabled = _scope == "teacher";
+        if (_groupActions != null) _groupActions.IsVisible = _scope == "group";
         var schedule = _candidate?["base_schedule"] ?? _candidate?["candidate"]?["base_schedule"] ?? School["base_schedule"];
         if (schedule is null) { _grid.Content = NativeLayout.Empty("Δεν υπάρχει πρόγραμμα", "Συμπλήρωσε τις αναθέσεις και επίλεξε Δημιουργία.", "schedule"); return; }
-        _grid.Content = _scope is "section" or "teacher"
-            ? new TimetableGrid(School, schedule, _scope, SelectedId ?? "", compact: _compact)
+        _grid.Content = Scope is "section" or "teacher"
+            ? new TimetableGrid(School, schedule, Scope, SelectedId ?? "", compact: _compact)
             : new ScheduleOverviewGrid(School, schedule, _scope, (_day.SelectedItem as EntityChoice)?.Id, _compact);
     }
     private async Task RefreshPreflight()

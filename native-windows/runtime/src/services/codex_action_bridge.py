@@ -95,6 +95,8 @@ def execute_plan(plan: dict[str, Any], state_manager: Any, run_command: Callable
             return _question("Η ενέργεια διαγράφει ή αντικαθιστά αποθηκευμένα στοιχεία. Επιβεβαιώνεις ότι θέλεις να προχωρήσω με αυτήν ακριβώς την αλλαγή;")
         try:
             payload = _payload(item)
+            if command == "gel-groups" and payload.get("remove") and item.get("confirm_destructive") is not True:
+                return _question("Επιβεβαιώνεις τη διαγραφή της συγκεκριμένης κατανομής ΓΕΛ;")
             if command == "apply-intent":
                 actions = payload.get("intent", payload).get("actions", [])
                 if any(str(action.get("action_type", "")).startswith("delete_") for action in actions if isinstance(action, dict)) and item.get("confirm_destructive") is not True:

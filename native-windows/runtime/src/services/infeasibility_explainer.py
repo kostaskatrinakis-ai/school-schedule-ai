@@ -11,6 +11,7 @@ from collections import defaultdict
 from typing import Any, Optional
 
 from src.data_models import SchoolScheduleInput
+from src.services.display_names import rule_target_names
 
 
 _GLOBAL_RULE_PROBES: list[tuple[str, str]] = [
@@ -132,10 +133,9 @@ def explain_infeasibility(
         if feasible:
             label = _group_label(group_key, input_data)
             from src.services.report_rule_evidence import rule_detail
-            names={r.id:r.name for rows in (input_data.teachers,input_data.sections,input_data.subjects,input_data.rooms) for r in rows}
             details=[]
             for rule in group_constraints:
-                targets=[names.get(i,i) for field in ['teacher_ids','subject_ids','section_ids'] for i in getattr(rule,field,[])]
+                targets = rule_target_names(input_data, rule)
                 details.append(rule.id+' · '+rule_detail(rule)+(' · '+', '.join(targets) if targets else ''))
             findings.append(
                 f"Σε διαγνωστική δοκιμή χωρίς {label} ({'; '.join(details)}), βρέθηκε εφικτό πρόγραμμα. Η ομάδα συμμετέχει στη σύγκρουση· δεν αποδείχθηκε ότι κάθε κανόνας της είναι απαραίτητο να χαλαρώσει. Οι αποθηκευμένοι κανόνες δεν άλλαξαν."

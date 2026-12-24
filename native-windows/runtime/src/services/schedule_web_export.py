@@ -8,6 +8,7 @@ from src.services.schedule_entry_editor import (
     map_assignment_sections_for_view as map_assignment_sections_for_view_service,
 )
 from src.services.period_times import period_time_range
+from src.services.gel_exports import gel_group_targets
 from src.services.subject_colors import hex_color, subject_style
 from src.services.teaching_group_builder import teaching_group_member_labels
 from src.split_language_logic import get_split_language_code
@@ -89,6 +90,8 @@ def _build_public_schedule_maps(input_data) -> dict[str, Any]:
     periods_per_day = int(input_data.schedule_frame.periods_per_day or 0)
     visible_sections = filter_general_sections(input_data.sections) or list(input_data.sections)
     visible_section_ids = {str(section.id) for section in visible_sections}
+    group_targets = gel_group_targets(input_data)
+    groups = [section for section in input_data.sections if section.id in group_targets]
 
     subjects = {str(subject.id): str(subject.name) for subject in input_data.subjects}
     teachers = {str(teacher.id): str(teacher.name) for teacher in input_data.teachers}
@@ -98,7 +101,7 @@ def _build_public_schedule_maps(input_data) -> dict[str, Any]:
 
     section_weeks = {
         str(section.id): _empty_week(len(day_keys), periods_per_day)
-        for section in visible_sections
+        for section in [*visible_sections, *groups]
     }
     teacher_weeks = {
         str(teacher.id): _empty_week(len(day_keys), periods_per_day)
@@ -106,7 +109,7 @@ def _build_public_schedule_maps(input_data) -> dict[str, Any]:
     }
 
     for assignment in input_data.assignments:
-        mapped_section_ids = map_assignment_sections_for_view_service(
+        mapped_section_ids = group_targets.get(assignment.section_id) or map_assignment_sections_for_view_service(
             input_data,
             assignment.section_id,
             visible_section_ids,
@@ -123,7 +126,7 @@ def _build_public_schedule_maps(input_data) -> dict[str, Any]:
         ]
         if is_teaching_group_section(raw_section):
             teacher_section_label = str(getattr(raw_section, "name", "") or " + ".join(mapped_section_labels))
-            if not raw_section.rotation and len(raw_section.group_subject_ids or []) == 1:
+            if raw_section.id not in group_targets and not raw_section.rotation and len(raw_section.group_subject_ids or []) == 1:
                 members = [sections_by_id[sid] for sid in raw_section.member_section_ids if sid in sections_by_id]
                 teacher_section_label = f"{'+'.join(teaching_group_member_labels(members))} ({subject_name})"
         else:
@@ -142,8 +145,13 @@ def _build_public_schedule_maps(input_data) -> dict[str, Any]:
                 continue
 
             d_idx = day_index[day_key]
-            teacher_id = str(assignment.teacher_id)
-            if teacher_id in teacher_weeks:
+            teacher_ids = [str(assignment.teacher_id)]
+            if input_data.school_type == "gel" and assignment.co_teacher_id:
+                teacher_ids.append(assignment.co_teacher_id)
+                teacher_name = " + ".join(teachers.get(tid, "Εκπαιδευτικός που λείπει") for tid in teacher_ids)
+            for teacher_id in teacher_ids:
+                if teacher_id not in teacher_weeks:
+                    continue
                 teacher_weeks[teacher_id][d_idx][period_idx].append(
                     {
                         "section": teacher_section_label,
@@ -174,6 +182,7 @@ def _build_public_schedule_maps(input_data) -> dict[str, Any]:
         "day_labels": day_labels,
         "periods_per_day": periods_per_day,
         "sections": visible_sections,
+        "groups": groups,
         "teachers": list(input_data.teachers),
         "section_weeks": section_weeks,
         "teacher_weeks": teacher_weeks,
@@ -345,6 +354,25 @@ def build_public_schedule_html(input_data) -> str:
     teacher_weeks = maps["teacher_weeks"]
     updated_at = datetime.now().strftime("%d/%m/%Y %H:%M")
 
+    group_css = group_input = group_label = group_panel = ""
+    if maps["groups"]:
+        group_items = [
+            (group.name, _render_person_or_section_week_table(
+                group.name, section_weeks[group.id], day_labels, periods_per_day, mode="section"
+            ))
+            for group in maps["groups"]
+        ]
+        group_css = (
+            '#ssp-tab-groups:checked ~ .ssp-tab-labels label[for="ssp-tab-groups"] { background:#111827; color:#fff; }\n'
+            '#ssp-tab-groups:checked ~ .ssp-panels .ssp-panel-groups { display:block; }\n'
+            '.school-schedule-public .ssp-lesson strong { overflow-wrap:anywhere; }\n'
+            '.school-schedule-public .ssp-details > .ssp-scroll { width:calc(100% - 24px); }\n'
+            '@media print { .school-schedule-public .ssp-panel-groups details:not([open]) { display:none; } }\n'
+        )
+        group_input = '<input type="radio" id="ssp-tab-groups" name="ssp-tabs">\n'
+        group_label = '<label for="ssp-tab-groups">Ανά Ομάδα ΓΕΛ</label>\n'
+        group_panel = f'<section class="ssp-panel ssp-panel-groups">{_details_panel(group_items)}</section>\n'
+
     section_items = [
         (
             str(section.name or "Τμήμα χωρίς όνομα"),
@@ -429,25 +457,25 @@ def build_public_schedule_html(input_data) -> str:
 .school-schedule-public .ssp-details {{ border:1px solid #d1d5db; border-radius:6px; margin:8px 0; padding:0; }}
 .school-schedule-public .ssp-details summary {{ padding:10px 12px; font-weight:800; cursor:pointer; background:#f9fafb; }}
 .school-schedule-public .ssp-details > *:not(summary) {{ margin-left:12px; margin-right:12px; }}
-</style>
+{group_css}</style>
 <h2>{_escape(input_data.school_name)}</h2>
 <p class="ssp-updated">Ωρολόγιο πρόγραμμα · Τελευταία ενημέρωση: {_escape(updated_at)}</p>
 <div class="ssp-tabs">
 <input type="radio" id="ssp-tab-sections" name="ssp-tabs" checked>
-<input type="radio" id="ssp-tab-teachers" name="ssp-tabs">
+{group_input}<input type="radio" id="ssp-tab-teachers" name="ssp-tabs">
 <input type="radio" id="ssp-tab-all-teachers" name="ssp-tabs">
 <input type="radio" id="ssp-tab-days" name="ssp-tabs">
 <input type="radio" id="ssp-tab-week" name="ssp-tabs">
 <div class="ssp-tab-labels">
 <label for="ssp-tab-sections">Ανά Τμήμα</label>
-<label for="ssp-tab-teachers">Ανά Εκπαιδευτικό</label>
+{group_label}<label for="ssp-tab-teachers">Ανά Εκπαιδευτικό</label>
 <label for="ssp-tab-all-teachers">Συνολικό Πρόγραμμα Εκπαιδευτικών</label>
 <label for="ssp-tab-days">Ανά Ημέρα</label>
 <label for="ssp-tab-week">Συνολικό Εβδομάδας</label>
 </div>
 <div class="ssp-panels">
 <section class="ssp-panel ssp-panel-sections">{_details_panel(section_items)}</section>
-<section class="ssp-panel ssp-panel-teachers">{_details_panel(teacher_items)}</section>
+{group_panel}<section class="ssp-panel ssp-panel-teachers">{_details_panel(teacher_items)}</section>
 <section class="ssp-panel ssp-panel-all-teachers">{_render_all_teachers_table(teacher_weeks, teachers, day_labels, periods_per_day)}</section>
 <section class="ssp-panel ssp-panel-days">{_details_panel(day_items)}</section>
 <section class="ssp-panel ssp-panel-week">{_render_week_by_sections_table(section_weeks, sections, day_labels, periods_per_day)}</section>

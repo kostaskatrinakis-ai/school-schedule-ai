@@ -7,7 +7,8 @@ internal static class Program
     public static void Main(string[] args)
     {
         if (!OperatingSystem.IsWindows()) throw new PlatformNotSupportedException("Windows edition");
-        using var instance = new Mutex(true, @"Local\SchoolScheduleAI.Windows", out var first);
+        SchoolProfiles.Configure(args);
+        using var instance = new Mutex(true, SchoolProfiles.MutexName, out var first);
         if (!first) return;
         AppDomain.CurrentDomain.UnhandledException += (_, e) => Diagnostics.Write("Unhandled", e.ExceptionObject.ToString() ?? "Unknown error");
         TaskScheduler.UnobservedTaskException += (_, e) => { Diagnostics.Write("Task", e.Exception.ToString()); e.SetObserved(); };

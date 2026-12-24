@@ -34,6 +34,8 @@ cd native-windows
 - [Σχέδιο δοκιμών Windows](docs/06-qa/test-plan.md)
 - [Στατικοί έλεγχοι και όριά τους](docs/06-qa/qa-results.md)
 - [Οδηγός χρήσης](docs/08-documentation/user-guide.md)
+- [Οδηγός ημερήσιου ΓΕΛ](docs/05-user-guides/gel.md)
+- [Εισαγωγή και σύγκριση με το FET](docs/05-user-guides/fet.md)
 
 ### Έκτακτο: αναπλήρωση συνδιδασκαλίας (2026-10-13)
 

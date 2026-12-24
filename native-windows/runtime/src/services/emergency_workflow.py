@@ -18,13 +18,18 @@ from src.services.school_data_store import SchoolDataError
 from src.services.emergency_attendance import validate_absent_sections
 from src.services.emergency_progress import publish_progress
 from src.services.emergency_absence import emergency_options
+from src.services.emergency_duties import attach_emergency_duties
 from src.services.emergency_relaxation import approved_input, relaxation_proposal, append_exception_audit
 from src.services.emergency_preference_policy import teacher_absence_preferences, preference_summary
 
 
 def response(manager, *, status, errors=None, warnings=None, applied=None, saved=False, plan=None, **extra):
     from src.services.timetable_agent_control import _result_payload
-    if plan: extra["emergency_plan"] = plan.model_dump(mode="json")
+    if plan:
+        extra["emergency_plan"] = plan.model_dump(mode="json")
+        duties = plan.validation.get("duty_changes", [])
+        if duties:
+            warnings = [change["message"] for change in duties] + list(warnings or [])
     return _result_payload(status=status, state_manager=manager, saved=saved, errors=errors, warnings=warnings, applied=applied, extra=extra)
 
 
@@ -217,68 +222,101 @@ def generate_emergency(payload, manager, save=False):
     except (ValueError, TypeError, KeyError) as exc:
         publish_progress(state='failed', status='INVALID_INPUT')
         return response(manager, status="needs_attention", errors=[str(exc)], solver_status="INVALID_INPUT")
-    solved = optimize_day_model(built, budget, int(value.get("random_seed") or 0), workers, deadline=started + budget)
-    execution = dict(engine='CP-SAT', configured_workers=workers, time_budget_seconds=budget,
-                     cp_sat_calls=sum(bool(p.get('cp_sat_called')) for p in solved.phases),
-                     phases=solved.phases)
-    solver = solved.solver
-    status = solved.status
-    status_name = solved.status_name
-    if status not in [cp_model.OPTIMAL, cp_model.FEASIBLE]:
-        publish_progress(state='failed', workers=workers, status=status_name, time_budget_seconds=budget)
-        if status == cp_model.INFEASIBLE:
-            horizon = f"έως την {working_data.schedule_frame.periods_per_day}η ώρα" if extend else "μέσα στα αρχικά όρια λήξης των μαθητικών ομάδων"
-            diagnostics = [f"Δεν υπάρχει έκτακτο που να διατηρεί όλα τα διαθέσιμα μαθήματα {horizon} και να ικανοποιεί τους υποχρεωτικούς κανόνες. Το ημερήσιο ελάχιστο προσαρμόστηκε μόνο στις πραγματικές απουσίες ή ελλείψεις στελέχωσης."]
-            if built.coverage.possible_rows:
-                diagnostics = [f"Δεν υπάρχει πρόταση που να είναι ασφαλής για όλους τους πιθανούς συνδυασμούς των δηλωμένων ομάδων {horizon}, διατηρώντας τα διαθέσιμα μαθήματα και τους υποχρεωτικούς κανόνες. Αυτό δεν αποδεικνύει ότι κάθε συγκεκριμένη σύνθεση μαθητών είναι ανέφικτη. Οι κανόνες των ομάδων παραμένουν υποχρεωτικοί."]
-            diagnostics.extend(infeasible_details(working_data, snapshot, built, absent))
-            diagnostics.extend(f"{row['label']}, {row['original_period']}η: {row['reason']}." for row in snapshot.changes if row["kind"] in ["cancelled", "support_lost"])
-        elif status == cp_model.UNKNOWN:
-            diagnostics = [f"Έληξε το όριο των {budget:g} δευτερολέπτων χωρίς εφικτή πρόταση. Αυτό δεν αποδεικνύει ότι η ημέρα είναι ανέφικτη."]
-        else: diagnostics = ["Αποτυχία μοντέλου έκτακτου: " + status_name + ". Δεν δημιουργήθηκε πρόταση."]
-        preserved_rules = [rule_label(working_data, rule) for rule in active_constraints(working_data) if rule.is_hard]
-        return response(manager, status="needs_attention", errors=diagnostics, solver_status=status_name,
-            warnings=[row['message'] for row in built.fixed_availability_adjustments + built.fixed_daily_rule_adjustments]
-                     + preference_summary(built.ignored_preferences),
-            elapsed_seconds=round(time.monotonic()-started, 3), changes=snapshot.changes,
-            preserved_rules=preserved_rules, solver_phases=solved.phases, solver_execution=execution,
-            relaxation_proposal=relaxation_proposal(manager.data, value) if status == cp_model.INFEASIBLE else None,
-            inherited_deviations=[row for row in built.adjacency_adjustments + built.distribution_adjustments
-                                  if row['reason'] in ['preexisting_adjacency', 'preexisting_distribution']]
-                                  + built.fixed_availability_adjustments + built.fixed_daily_rule_adjustments)
-    entries = read_day_solution(built, solver)
-    schedule = schedule_of(entries)
-    digest = source_digest(manager.data)
-    publish_progress(state='validating', workers=workers, time_budget_seconds=budget)
-    audit = validate_day_candidate(working_data, day, absent, closed, schedule, None, absent_sections, partial, extend, presence_data=manager.data,
-        retained_soft_rule_ids=[key[5:] for key in approval.get('selected_ids', []) if key.startswith('rule:')])
-    append_exception_audit(manager.data, value, schedule, audit, approval)
-    if audit["errors"]:
-        return response(manager, status="needs_attention", errors=audit["errors"], solver_status="VALIDATION_FAILED")
-    optimization = dict(solved.optimization)
-    optimization["conservative_pupil_paths"] = audit.get("conservative_pupil_paths", False)
-    if optimization["achieved_pupil_gap_periods"] != audit["pupil_gap_periods"]:
-        return response(manager, status="needs_attention", errors=["Ο έλεγχος των μαθητικών κενών δεν συμφωνεί με τη λύση του solver."], solver_status="VALIDATION_FAILED")
-    if optimization.get("pupil_departure_total") is not None and optimization["pupil_departure_total"] != audit["pupil_end_total"]:
-        return response(manager, status="needs_attention", errors=["Ο έλεγχος των ωρών λήξης δεν συμφωνεί με τη λύση του solver."], solver_status="VALIDATION_FAILED")
-    # The solver labels each original occurrence. The independent audit finds
-    # the minimum valid staffing match for repeated, indistinguishable lessons.
-    # A time-limited solution may swap those labels without moving a real lesson.
-    # First verify the solver's count against its original ordered occurrences;
-    # only then report the independently validated, canonical movement count.
-    occurrence_movements = sum(original.slot.period != actual.slot.period
-                              for original, actual in zip(snapshot.surviving, entries, strict=True))
-    if (optimization.get("moved_surviving_lessons") != occurrence_movements
-            or audit["moved_surviving_lessons"] > occurrence_movements):
-        return response(manager, status="needs_attention", errors=["Ο έλεγχος των μετακινήσεων δεν συμφωνεί με τη λύση του solver."], solver_status="VALIDATION_FAILED")
-    if occurrence_movements != audit["moved_surviving_lessons"]:
-        optimization["solver_occurrence_movements"] = occurrence_movements
-        optimization["moved_surviving_lessons"] = audit["moved_surviving_lessons"]
-        optimization["movement_minimum_proven"] = False
-        optimization["all_priority_phases_proven"] = False
+    engine = value.get("solver_engine", "ortools")
+    if engine not in ("fet", "ortools"):
+        return response(manager, status="needs_attention", errors=["Άγνωστη μηχανή έκτακτου."], solver_status="INVALID_INPUT")
+    if engine == "fet":
+        from src.solvers.fet_periods import solve_day_periods
+        if approval:
+            return response(manager, status="needs_attention", errors=["Οι προσωρινές εξαιρέσεις απαιτούν OR-Tools."], solver_status="UNSUPPORTED")
+        def validate_fet(candidate):
+            return validate_day_candidate(working_data, day, absent, closed, candidate, None, absent_sections,
+                                          partial, extend, presence_data=manager.data)
+        try:
+            entries, audit, execution = solve_day_periods(
+                working_data, snapshot, built, started + budget, int(value.get("random_seed") or 0), validate_fet)
+        except (OSError, ValueError) as exc:
+            publish_progress(state="failed", status="NO_VALID_SOLUTION")
+            from src.services.emergency_diagnostics import teacher_capacity_diagnostics
+            capacity = teacher_capacity_diagnostics(working_data, built, day)
+            return response(manager, status="needs_attention", errors=capacity or [str(exc)], solver_status="NO_VALID_SOLUTION",
+                            solver_execution=dict(engine="FET", cp_sat_calls=0))
+        schedule = schedule_of(entries)
+        digest = source_digest(manager.data)
+        workers = 1
+        execution["time_budget_seconds"] = budget
         status_name = "FEASIBLE"
-    if any(optimization.get(key) != audit[key] for key in ['teacher_gap_periods', 'maximum_teacher_gap_periods']):
-        return response(manager, status="needs_attention", errors=["Ο έλεγχος των κενών εκπαιδευτικών δεν συμφωνεί με τη λύση του solver."], solver_status="VALIDATION_FAILED")
+        phases = []
+        optimization = dict(achieved_pupil_gap_periods=audit["pupil_gap_periods"],
+            pupil_departure_total=audit["pupil_end_total"], pupil_gap_minimum_proven=False,
+            conservative_pupil_paths=audit.get("conservative_pupil_paths", False),
+            teacher_gap_periods=audit["teacher_gap_periods"],
+            maximum_teacher_gap_periods=audit["maximum_teacher_gap_periods"],
+            moved_surviving_lessons=audit["moved_surviving_lessons"], all_priority_phases_proven=False)
+    else:
+        solved = optimize_day_model(built, budget, int(value.get("random_seed") or 0), workers, deadline=started + budget)
+        execution = dict(engine='CP-SAT', configured_workers=workers, time_budget_seconds=budget,
+                         cp_sat_calls=sum(bool(p.get('cp_sat_called')) for p in solved.phases),
+                         phases=solved.phases)
+        solver = solved.solver
+        status = solved.status
+        status_name = solved.status_name
+        if status not in [cp_model.OPTIMAL, cp_model.FEASIBLE]:
+            publish_progress(state='failed', workers=workers, status=status_name, time_budget_seconds=budget)
+            if status == cp_model.INFEASIBLE:
+                horizon = f"έως την {working_data.schedule_frame.periods_per_day}η ώρα" if extend else "μέσα στα αρχικά όρια λήξης των μαθητικών ομάδων"
+                diagnostics = [f"Δεν υπάρχει έκτακτο που να διατηρεί όλα τα διαθέσιμα μαθήματα {horizon} και να ικανοποιεί τους υποχρεωτικούς κανόνες. Το ημερήσιο ελάχιστο προσαρμόστηκε μόνο στις πραγματικές απουσίες ή ελλείψεις στελέχωσης."]
+                if built.coverage.possible_rows:
+                    diagnostics = [f"Δεν υπάρχει πρόταση που να είναι ασφαλής για όλους τους πιθανούς συνδυασμούς των δηλωμένων ομάδων {horizon}, διατηρώντας τα διαθέσιμα μαθήματα και τους υποχρεωτικούς κανόνες. Αυτό δεν αποδεικνύει ότι κάθε συγκεκριμένη σύνθεση μαθητών είναι ανέφικτη. Οι κανόνες των ομάδων παραμένουν υποχρεωτικοί."]
+                diagnostics.extend(infeasible_details(working_data, snapshot, built, absent))
+                diagnostics.extend(f"{row['label']}, {row['original_period']}η: {row['reason']}." for row in snapshot.changes if row["kind"] in ["cancelled", "support_lost"])
+            elif status == cp_model.UNKNOWN:
+                diagnostics = [f"Έληξε το όριο των {budget:g} δευτερολέπτων χωρίς εφικτή πρόταση. Αυτό δεν αποδεικνύει ότι η ημέρα είναι ανέφικτη."]
+            else: diagnostics = ["Αποτυχία μοντέλου έκτακτου: " + status_name + ". Δεν δημιουργήθηκε πρόταση."]
+            preserved_rules = [rule_label(working_data, rule) for rule in active_constraints(working_data) if rule.is_hard]
+            return response(manager, status="needs_attention", errors=diagnostics, solver_status=status_name,
+                warnings=[row['message'] for row in built.fixed_availability_adjustments + built.fixed_daily_rule_adjustments]
+                         + preference_summary(built.ignored_preferences),
+                elapsed_seconds=round(time.monotonic()-started, 3), changes=snapshot.changes,
+                preserved_rules=preserved_rules, solver_phases=solved.phases, solver_execution=execution,
+                relaxation_proposal=relaxation_proposal(manager.data, value) if status == cp_model.INFEASIBLE else None,
+                inherited_deviations=[row for row in built.adjacency_adjustments + built.distribution_adjustments
+                                      if row['reason'] in ['preexisting_adjacency', 'preexisting_distribution']]
+                                      + built.fixed_availability_adjustments + built.fixed_daily_rule_adjustments)
+        entries = read_day_solution(built, solver)
+        schedule = schedule_of(entries)
+        digest = source_digest(manager.data)
+        publish_progress(state='validating', workers=workers, time_budget_seconds=budget)
+        audit = validate_day_candidate(working_data, day, absent, closed, schedule, None, absent_sections, partial, extend, presence_data=manager.data,
+            retained_soft_rule_ids=[key[5:] for key in approval.get('selected_ids', []) if key.startswith('rule:')])
+        append_exception_audit(manager.data, value, schedule, audit, approval)
+        if audit["errors"]:
+            return response(manager, status="needs_attention", errors=audit["errors"], solver_status="VALIDATION_FAILED")
+        optimization = dict(solved.optimization)
+        optimization["conservative_pupil_paths"] = audit.get("conservative_pupil_paths", False)
+        if optimization["achieved_pupil_gap_periods"] != audit["pupil_gap_periods"]:
+            return response(manager, status="needs_attention", errors=["Ο έλεγχος των μαθητικών κενών δεν συμφωνεί με τη λύση του solver."], solver_status="VALIDATION_FAILED")
+        if optimization.get("pupil_departure_total") is not None and optimization["pupil_departure_total"] != audit["pupil_end_total"]:
+            return response(manager, status="needs_attention", errors=["Ο έλεγχος των ωρών λήξης δεν συμφωνεί με τη λύση του solver."], solver_status="VALIDATION_FAILED")
+        # The solver labels each original occurrence. The independent audit finds
+        # the minimum valid staffing match for repeated, indistinguishable lessons.
+        # A time-limited solution may swap those labels without moving a real lesson.
+        # First verify the solver's count against its original ordered occurrences;
+        # only then report the independently validated, canonical movement count.
+        occurrence_movements = sum(original.slot.period != actual.slot.period
+                                  for original, actual in zip(snapshot.surviving, entries, strict=True))
+        if (optimization.get("moved_surviving_lessons") != occurrence_movements
+                or audit["moved_surviving_lessons"] > occurrence_movements):
+            return response(manager, status="needs_attention", errors=["Ο έλεγχος των μετακινήσεων δεν συμφωνεί με τη λύση του solver."], solver_status="VALIDATION_FAILED")
+        if occurrence_movements != audit["moved_surviving_lessons"]:
+            optimization["solver_occurrence_movements"] = occurrence_movements
+            optimization["moved_surviving_lessons"] = audit["moved_surviving_lessons"]
+            optimization["movement_minimum_proven"] = False
+            optimization["all_priority_phases_proven"] = False
+            status_name = "FEASIBLE"
+        if any(optimization.get(key) != audit[key] for key in ['teacher_gap_periods', 'maximum_teacher_gap_periods']):
+            return response(manager, status="needs_attention", errors=["Ο έλεγχος των κενών εκπαιδευτικών δεν συμφωνεί με τη λύση του solver."], solver_status="VALIDATION_FAILED")
+        phases = solved.phases
     ledger = audit["changes"]
     removed = sum(row["kind"] == "cancelled" for row in ledger)
     moved_earlier = audit["moved_earlier"]
@@ -286,7 +324,7 @@ def generate_emergency(payload, manager, save=False):
     support = sum(row["kind"] == "support_lost" for row in ledger)
     optimization["moved_earlier"] = moved_earlier
     optimization["moved_later"] = moved_later
-    proof_message = gap_summary(optimization)
+    proof_message = ("FET · " if engine == "fet" else "") + gap_summary(optimization)
     teacher_message = (f"Κενά εκπαιδευτικών: {audit['teacher_gap_periods']} συνολικά, "
                        f"έως {audit['maximum_teacher_gap_periods']} ανά εκπαιδευτικό. "
                        "Τα μαθητικά κενά και οι ώρες λήξης προηγούνται στη βελτιστοποίηση.")
@@ -322,10 +360,12 @@ def generate_emergency(payload, manager, save=False):
         feedback_history=[note] if note else [], diagnostics=[proof_message, teacher_message] + warnings, repaired_schedule=schedule,
         format_version=5 if approval else (4 if partial or extend or target_date else (3 if absent_sections else 2)), source_digest=digest, solver_status=status_name, changes=ledger,
         pupil_coverage=audit["pupil_coverage"], validation={**{k: v for k, v in audit.items() if k not in ["changes", "pupil_coverage"]}, "optimization": optimization})
+    attach_emergency_duties(manager.data, plan)
+    warnings.extend(row["message"] for row in plan.validation.get("duty_changes", []))
     if save: return accept_emergency({"emergency_plan": plan.model_dump(mode="json")}, manager)
     publish_progress(state='completed', workers=workers, status=status_name, time_budget_seconds=budget)
     return response(manager, status="ok", applied=messages, warnings=warnings, plan=plan,
-        solver_status=status_name, solver_phases=solved.phases, optimization=optimization, solver_execution=execution,
+        solver_status=status_name, solver_phases=phases, optimization=optimization, solver_execution=execution,
         elapsed_seconds=round(time.monotonic()-started, 3), saved=False)
 
 
@@ -377,12 +417,20 @@ def checked_plan(data, plan):
                         "Αναφέρονται χωριστά και δεν επιδεινώθηκαν. Ο κανόνας της κανονικής εβδομάδας παραμένει αυστηρός.")
     plan.diagnostics = list(dict.fromkeys(plan.diagnostics + messages + audit.get("exception_messages", [])
                                        + preference_summary(audit['ignored_preferences'])))
+    attach_emergency_duties(data, plan)
     return plan
 
 
 def accept_emergency(payload, manager):
     try:
-        value = parse(payload); plan = checked_plan(manager.data, EmergencyPlan.model_validate(value.get("emergency_plan")))
+        value = parse(payload)
+        submitted = EmergencyPlan.model_validate(value.get("emergency_plan"))
+        plan = checked_plan(manager.data, submitted)
+        if "duty_assignments" in submitted.validation and any(
+            submitted.validation.get(key) != plan.validation.get(key)
+            for key in ("duty_assignments", "duty_changes")
+        ):
+            raise ValueError("Οι εφημερίες άλλαξαν μετά την προεπισκόπηση. Δημιούργησε νέα έκτακτη πρόταση.")
         data = manager.data.model_copy(deep=True)
         original = value.get("original_plan")
         if original:

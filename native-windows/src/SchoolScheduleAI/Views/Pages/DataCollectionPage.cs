@@ -298,7 +298,7 @@ public sealed partial class DataCollectionPage : UserControl
     }
 
 
-    private static string[] TeacherSpecialties(JsonNode? value)
+    private string[] TeacherSpecialties(JsonNode? value)
     {
         var values = new List<string>
         {
@@ -307,6 +307,12 @@ public sealed partial class DataCollectionPage : UserControl
             "ΠΕ79 (Μουσικής)", "ΠΕ80 (Οικονομίας)", "ΠΕ81 (Πολ. Μηχανικών - Αρχιτεκτόνων)", "ΠΕ82 (Μηχανολόγων)", "ΠΕ83 (Ηλεκτρολόγων)", "ΠΕ84 (Ηλεκτρονικών)",
             "ΠΕ86 (Πληροφορικής)", "ΠΕ87 (Υγείας-Πρόνοιας-Ευεξίας)", "ΠΕ88 (Γεωπονίας)", "ΤΕ01 (Τεχνολόγοι)", "ΔΕ01 (Τεχνίτες)"
         };
+        if (ScheduleData.IsGel(_school))
+        {
+            values.AddRange(["ΠΕ04.03 (Φυσιογνώστες)", "ΠΕ33 (Μεθοδολογίας, Ιστορίας και Θεωρίας της Επιστήμης)",
+                "ΠΕ85 (Χημικοί Μηχανικοί)", "ΠΕ87.01 (Ιατρικής)", "ΠΕ88.01 (Γεωπόνοι)"]);
+            values.Sort(StringComparer.Ordinal);
+        }
         var current = Text(value).Trim();
         if (current.Length > 0 && !values.Contains(current)) values.Add(current);
         return values.ToArray();

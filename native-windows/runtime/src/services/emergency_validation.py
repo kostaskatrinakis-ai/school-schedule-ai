@@ -31,13 +31,20 @@ def validate_day_candidate(data, day, absent, closed, schedule, digest=None, abs
     day_sections = {s.id: s for s in day_data.sections}
     actual = schedule.entries()
     if any(e.slot.day.value != day for e in actual): errors.append("Η έκτακτη πρόταση περιέχει μαθήματα από άλλη ημέρα.")
-    from src.services.emergency_staffing import align_staffed_occurrences, excused_hourly_participants
+    from src.services.emergency_staffing import (
+        align_parallel_occurrences, align_staffed_occurrences, excused_hourly_participants,
+    )
     aligned = align_staffed_occurrences(snapshot, actual)
     if aligned is None:
         errors.append("Η πρόταση πρόσθεσε ή αφαίρεσε μάθημα, εκπαιδευτικό, ομάδα μαθητών ή αίθουσα πέρα από τις δηλωμένες απουσίες ή παραβίασε δηλωμένη ώρα απουσίας.")
         return {"errors": errors, "rules": []}
     n = data.schedule_frame.periods_per_day
     if any(not 1 <= e.slot.period <= n for e in actual): errors.append("Υπάρχει ώρα εκτός σχολικού ωραρίου.")
+    if data.school_type == "gel":
+        aligned = align_parallel_occurrences(snapshot, aligned)
+        if aligned is None:
+            errors.append("Χωρίστηκαν μαθήματα που ήταν δηλωμένα ως ταυτόχρονα.")
+            return {"errors": errors, "rules": []}
     for indices in snapshot.bundles:
         if len({aligned[i].slot.period for i in indices}) > 1: errors.append("Χωρίστηκαν μαθήματα που ήταν δηλωμένα ως ταυτόχρονα.")
     overlay = weekly_overlay(data, day, aligned)

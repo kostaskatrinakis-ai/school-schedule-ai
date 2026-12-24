@@ -5,6 +5,7 @@ import hashlib
 import json
 
 from src.domain.scheduling import ScheduledAssignment, WeeklySchedule
+from src.services.display_names import name
 from src.teaching_group_logic import build_sections_by_id, parallel_group_key_for_requirement
 from src.services.emergency_attendance import present_day_data, present_base_ids
 
@@ -40,8 +41,9 @@ def participants(entry):
 
 
 def lesson_name(data, entry):
-    names = {x.id: x.name for rows in [data.sections, data.subjects, data.teachers, data.rooms] for x in rows}
-    return " · ".join(names.get(v, v) for v in [entry.section_id, entry.subject_id, entry.teacher_id] if v)
+    return " · ".join(name(data, collection, identity) for collection, identity in (
+        ("sections", entry.section_id), ("subjects", entry.subject_id), ("teachers", entry.teacher_id)
+    ) if identity)
 
 
 @dataclass

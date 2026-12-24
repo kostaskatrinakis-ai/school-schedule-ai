@@ -16,6 +16,8 @@ public sealed partial class SchedulePage
         var flyout = new Flyout { Content = options };
         void Add(string title, Func<Task> action) => options.Children.Add(Action(title, async () => { flyout.Hide(); await action(); }));
         Add("Excel με όλες τις προβολές", () => ExportFormat("schedule_full"));
+        if (ScheduleData.IsGel(School))
+            Add("Excel ανά τμήμα και ομάδα ΓΕΛ", () => ExportFormat("schedule_by_section"));
         Add("PDF", () => ExportFormat("pdf"));
         Add("Εβδομαδιαίο ημερολόγιο ICS · μαθήματα", () => ExportFormat("ics", false, "all"));
         Add("Συνολικό ICS · μαθήματα και εφημερίες", () => ExportFormat("ics", true, "all"));

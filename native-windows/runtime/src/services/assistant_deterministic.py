@@ -520,7 +520,7 @@ def _extract_school_type(prompt: str) -> Optional[SchoolType]:
     normalized = _normalize_text(prompt)
     if "epal" in normalized:
         return SchoolType.EPAL
-    if _has_any(normalized, ["gel", "γενικο λυκειο", "γενικό λύκειο"]):
+    if re.search(r"\b(?:γελ|gel)\b", normalized) or _has_any(normalized, ["γενικο λυκειο", "γενικο ενιαιο λυκειο"]):
         return SchoolType.GEL
     if "γυμνασ" in normalized:
         return SchoolType.GYMNASIUM

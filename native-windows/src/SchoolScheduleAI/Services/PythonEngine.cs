@@ -30,7 +30,8 @@ public sealed class PythonEngine : IDisposable
     public async Task InitializeAsync(CancellationToken token = default)
     {
         await Task.Run(AppPaths.EnsureRuntime, token);
-        _ = await BridgeAsync("initialize", null, token);
+        var initialized = await BridgeAsync("initialize", null, token);
+        await SchoolProfiles.InitializeNewAsync(this, initialized, token);
     }
     private string PythonPath()
     {

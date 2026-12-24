@@ -51,6 +51,9 @@ def _target_hours_for_section(data: Any, section: Any) -> int:
     if rotation is not None:
         return sum(rotation.subject_hours.values())
     school_type = _school_type_value(data)
+    if school_type == "gel":
+        from src.services.gel_validation import target_total
+        return target_total(data, section)
     default_hours = get_default_hours(school_type, _grade_key_for_section(section))
     subject_ids = list(default_hours.keys())
     if is_teaching_group_section(section):
@@ -161,7 +164,14 @@ def _section_load_rows(data: Any) -> tuple[list[dict[str, Any]], list[dict[str, 
         section_id = _clean_text(getattr(section, "id", ""))
         if not section_id:
             continue
-        if is_teaching_group_section(section):
+        load_range = {}
+        target = _target_hours_for_section(data, section)
+        if _school_type_value(data) == "gel":
+            from src.services.gel_validation import pupil_hour_range
+            low, high = pupil_hour_range(data, section)
+            load_range = {"min_pupil_hours": low, "max_pupil_hours": high}
+            assigned = high if high > target or (capacity_hours and high > capacity_hours) else low
+        elif is_teaching_group_section(section):
             assigned = sum(
                 max(_safe_int(getattr(requirement, "hours_per_week", 0), 0), 0)
                 for requirement in list(getattr(data, "teaching_requirements", []) or [])
@@ -174,7 +184,6 @@ def _section_load_rows(data: Any) -> tuple[list[dict[str, Any]], list[dict[str, 
                 sections_by_id=sections_by_id,
                 section_name_by_id=section_name_by_id,
             )
-        target = _target_hours_for_section(data, section)
         balance_to_target = target - assigned
         capacity_balance = capacity_hours - assigned if capacity_hours > 0 else None
         if capacity_hours > 0 and assigned > capacity_hours:
@@ -191,6 +200,7 @@ def _section_load_rows(data: Any) -> tuple[list[dict[str, Any]], list[dict[str, 
             "assigned_hours": assigned,
             "target_hours": target,
             "capacity_hours": capacity_hours,
+            **load_range,
             "balance_to_target": balance_to_target,
             "capacity_balance": capacity_balance,
             "status": status,
@@ -233,6 +243,13 @@ def build_assignment_audit(data: Any) -> dict[str, Any]:
     teacher_rows, teacher_issues = _teacher_load_rows(data)
     section_rows, section_issues = _section_load_rows(data)
     issues = teacher_issues + section_issues
+    if _school_type_value(data) == "gel":
+        from src.services.gel_validation import checks
+        from src.gel_curriculum import gel_assignment_advisories
+        issues.extend(dict(code=code, message=message, severity="error", related_ids=[])
+                      for code, message in checks(data))
+        issues.extend(dict(code="gel_advisory", message=message, severity="warning", related_ids=[])
+                      for message in gel_assignment_advisories(data))
     summary = {
         "teacher_count": len(teacher_rows),
         "section_count": len(section_rows),

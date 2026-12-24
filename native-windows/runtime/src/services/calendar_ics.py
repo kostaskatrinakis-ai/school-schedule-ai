@@ -8,6 +8,7 @@ from typing import Any, Optional
 from src.services.calendar_ics_format import (
     ATHENS, DAY_CODES, athens_timezone_lines, day_value, escape_text, serialize, stable_uid, utc_text,
 )
+from src.services.gel_exports import gel_group_targets
 from src.services.period_times import period_range
 
 
@@ -27,12 +28,14 @@ def _lesson_rows(data: Any, scope: str, target_id: Optional[str]) -> list[dict[s
     names = {key: {item.id: item.name for item in getattr(data, key)}
              for key in ("teachers", "subjects", "sections", "rooms")}
     groups: dict[tuple[Any, ...], dict[str, Any]] = {}
+    targets = gel_group_targets(data) if scope == "section" else {}
     for assignment in getattr(getattr(data, "base_schedule", None), "scheduled_assignments", []) or []:
         for entry in assignment.entries:
             participants = tuple(sorted({teacher for teacher in (entry.teacher_id, entry.co_teacher_id) if teacher}))
             if scope == "teacher" and target_id not in participants:
                 continue
-            if scope == "section" and entry.section_id != target_id:
+            projected = scope == "section" and entry.section_id != target_id
+            if projected and target_id not in targets.get(entry.section_id, ()):
                 continue
             # A teacher's shared group lesson occupies one physical time slot.
             # Mirror co-teacher rows normalize the same participant set.
@@ -40,6 +43,9 @@ def _lesson_rows(data: Any, scope: str, target_id: Optional[str]) -> list[dict[s
             key = (scope, owners, entry.subject_id, day_value(entry.slot.day), int(entry.slot.period))
             if scope == "section":
                 key += (target_id,)
+                if projected:
+                    # Keep simultaneous parallel groups distinct in a base calendar.
+                    key += (entry.section_id,)
             row = groups.setdefault(key, {
                 "identity": key, "section_ids": set(), "section_names": set(), "locations": set(),
                 "day": day_value(entry.slot.day),
@@ -181,6 +187,8 @@ def export_calendar(
         row["summary"] = f"{row['subject_name']} — {row['section_name']}"
         if scope == "section":
             row["summary"] = f"{row['subject_name']} — {row['teacher_name']}"
+            if target_id not in row["section_ids"]:
+                row["summary"] += f" · {row['section_name']}"
         elif scope == "all":
             row["summary"] += f" ({row['teacher_name']})"
         description = [f"Καθηγητής: {row['teacher_name']}"]

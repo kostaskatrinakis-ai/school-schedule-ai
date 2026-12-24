@@ -16,15 +16,19 @@ public sealed partial class SchedulePage : WorkspacePage
     private string _scope = "section";
     private bool _compact;
     private readonly ComboBox _section = new() { MinWidth = 170 };
+    private readonly ComboBox _group = new() { MinWidth = 235, MaxWidth = 440 };
+    private Control? _groupActions;
     private readonly ComboBox _teacher = new() { MinWidth = 210 };
     private readonly ComboBox _day = new() { MinWidth = 150 };
-    private string Scope => _scope;
-    private string? SelectedId => (_scope == "teacher" ? _teacher.SelectedItem : _section.SelectedItem) is EntityChoice e ? e.Id : null;
+    private string Scope => _scope == "group" ? "section" : _scope;
+    private string? SelectedId => (_scope == "teacher" ? _teacher.SelectedItem :
+        _scope == "group" ? _group.SelectedItem : _section.SelectedItem) is EntityChoice e ? e.Id : null;
     public SchedulePage(AppServices services) : base(services, "Πρόγραμμα", "Δημιούργησε, έλεγξε και εξήγαγε το εβδομαδιαίο πρόγραμμα ανά τμήμα, καθηγητή ή ημέρα.")
     {
         if (services.Session["main_locked_teacher_ids"] is JsonArray locks)
             foreach (var item in locks) if (item?.ToString() is { Length: > 0 } id) _locked.Add(id);
         _section.SelectionChanged += (_, _) => RenderGrid();
+        _group.SelectionChanged += (_, _) => RenderGrid();
         _teacher.SelectionChanged += (_, _) => RenderGrid();
         _day.SelectionChanged += (_, _) => RenderGrid();
     }

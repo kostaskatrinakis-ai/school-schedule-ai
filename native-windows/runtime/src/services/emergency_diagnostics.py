@@ -65,6 +65,32 @@ def teacher_capacity_diagnostics(data, built, day):
             messages.append(f"{names.get(teacher_id, teacher_id)}: απομένουν {len(domains)} υποχρεωτικές διδακτικές ώρες, "
                 f"αλλά μετά τις απουσίες και τα όρια ωραρίου μπορούν να τοποθετηθούν το πολύ {fitted} "
                 "σε διαφορετικές επιτρεπτές ώρες. Οι διαθέσιμες ώρες δεν αρκούν για να διατηρηθούν όλα τα μαθήματα.")
+        elif data.solver_rules.enforce_max_continuous:
+            # Each disjoint run of n possible periods needs at least
+            # floor(n / (limit+1)) breaks, even before other rules apply.
+            from itertools import groupby
+            limit = data.solver_rules.max_continuous_hours
+            periods = sorted(set().union(*domains))
+            runs = [len(list(g)) for _, g in groupby(enumerate(periods), lambda t: t[1] - t[0])]
+            available = sum(n - n // (limit + 1) for n in runs)
+            if available < len(domains):
+                messages.append(
+                    f"{names.get(teacher_id, teacher_id)} χρειάζεται {len(domains)} ώρες διδασκαλίας. "
+                    f"Με όριο {limit} συνεχόμενων ωρών χωρούν το πολύ {available} "
+                    f"στις διαθέσιμες περιόδους ({', '.join(map(str, periods))}).")
+        # A mandatory zero-gap working day must fit in a single run.
+        # Include external teaching in the possible bridge through a gap.
+        if fitted == len(domains) and any(
+                rule.is_hard and rule.constraint_type.value == "teacher_max_gaps"
+                and not rule.desired_gaps and rule.teacher_id == teacher_id
+                and (not rule.day or rule.day.value == day) for rule in active_constraints(data)):
+            from itertools import groupby
+            longest = max((len(list(group)) for _, group in groupby(
+                enumerate(sorted(possible[teacher_id])), lambda t: t[1] - t[0])), default=0)
+            if longest < len(domains):
+                messages.append(
+                    f"{names.get(teacher_id, teacher_id)} χρειάζεται {len(domains)} ώρες χωρίς κενό. "
+                    f"Με τις δηλωμένες απουσίες χωρούν το πολύ {longest} διαδοχικές ώρες.")
     return messages
 
 

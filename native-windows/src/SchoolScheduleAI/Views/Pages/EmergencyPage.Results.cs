@@ -11,11 +11,22 @@ public sealed partial class EmergencyPage
     private void RenderPending()
     {
         if (_candidate?["emergency_plan"] is not JsonObject plan) { _pending.Content = null; return; }
-        var feedback = new TextBox { Watermark = "Σημείωση για τη νέα αναζήτηση, με τους ίδιους κανόνες", MinWidth = 280 };
         var save = Action(_candidate["original_plan"] is null ? "Αποθήκευση" : "Αποθήκευση αλλαγών", Accept); save.Classes.Add("primary");
-        _pending.Content = Card("Πρόταση Έκτακτου (μη αποθηκευμένη)", new StackPanel { Spacing = 14, Children = { PlanSummary(plan), PlanGrid(plan),
-            Action("Εξαγωγή αυτής της πρότασης σε Excel",()=>Export(plan)),NativeLayout.Row(save,Action("Απόρριψη",Discard)),Ui.Secondary("Νέα αναζήτηση"),
-            NativeLayout.Row(feedback,Action("Νέα αναζήτηση",async()=>{if(string.IsNullOrWhiteSpace(feedback.Text))return;await Retain(await Command("refine-emergency-schedule-candidate",new(){["emergency_plan"]=plan.DeepClone(),["feedback"]=feedback.Text}));})) } });
+        var body = new StackPanel { Spacing = 14, Children = { PlanSummary(plan), PlanGrid(plan),
+            Action("Εξαγωγή αυτής της πρότασης σε Excel",()=>Export(plan)),NativeLayout.Row(save,Action("Απόρριψη",Discard)) } };
+        if (UsesFet(plan))
+            body.Children.Add(Ui.Secondary("Για νέα πρόταση με FET χρησιμοποίησε ξανά τη φόρμα δημιουργίας. Τα σχόλια αναζήτησης είναι διαθέσιμα μόνο σε προτάσεις Google OR-Tools."));
+        else
+        {
+            var feedback = new TextBox { Watermark = "Σημείωση για τη νέα αναζήτηση, με τους ίδιους κανόνες", MinWidth = 280 };
+            body.Children.Add(Ui.Secondary("Νέα αναζήτηση με Google OR-Tools"));
+            body.Children.Add(NativeLayout.Row(feedback, Action("Νέα αναζήτηση", async () =>
+            {
+                if (string.IsNullOrWhiteSpace(feedback.Text)) return;
+                await Retain(await Command("refine-emergency-schedule-candidate", new() { ["emergency_plan"] = plan.DeepClone(), ["feedback"] = feedback.Text }));
+            })));
+        }
+        _pending.Content = Card("Πρόταση Έκτακτου (μη αποθηκευμένη)", body);
     }
     private void RenderSaved()
     {
@@ -40,7 +51,7 @@ public sealed partial class EmergencyPage
                     _teacherPeriods[pair.Key] = (pair.Value as JsonArray ?? []).Select(p => (int)p!).ToHashSet();
                 _allowDayExtension = ScheduleData.B(plan, "allow_day_extension");
                 Copy("absent_teacher_ids",_teachers);Copy("absent_section_ids",_sections);Copy("unavailable_room_ids",_rooms);
-                _workers=ScheduleData.I(plan,"solver_workers",2);SelectEmergencyBudget(plan);_note.Text=(plan["feedback_history"] as JsonArray)?.LastOrDefault()?.ToString()??"";await ReloadAsync();
+                RestoreEmergencySolver(plan);SelectEmergencyBudget(plan);_note.Text=(plan["feedback_history"] as JsonArray)?.LastOrDefault()?.ToString()??"";await ReloadAsync();
             }));
             actions.Children.Add(Action("Επεξεργασία ωρών επιλεγμένου έκτακτου",async()=>{await new ScheduleEditorDialog(Services,School,_selectedPlan).ShowAsync();await ReloadAsync();}));
             actions.Children.Add(Action("Εξαγωγή επιλεγμένου έκτακτου σε Excel",()=>Export(plan)));

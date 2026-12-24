@@ -5,7 +5,7 @@ using SchoolScheduleAI.Services;
 using SchoolScheduleAI.ViewModels.Pages;
 using System.Text.Json.Nodes;
 namespace SchoolScheduleAI.Views.Pages;
-public sealed class ScheduleExportDialog(AppServices services,JsonObject school,string scope,string? entityId,string? initialFormat=null,bool? includeDuties=null)
+public sealed class ScheduleExportDialog(AppServices services,JsonObject school,string scope,string? entityId,string? initialFormat=null,bool? includeDuties=null,bool selectedOnly=false)
 {
     public async Task ShowAsync()
     {
@@ -18,7 +18,8 @@ public sealed class ScheduleExportDialog(AppServices services,JsonObject school,
         var from=new DatePicker{SelectedDate=today};var to=new DatePicker{SelectedDate=today.AddDays(6)};
         var dated=new CheckBox{Content="Περιορισμός ημερολογίου σε ημερομηνίες",IsChecked=true};var duties=new CheckBox{Content="Συμπερίληψη εφημεριών στο ημερολόγιο"};
         var hasDuties=ScheduleData.Objects(school["duty_assignments"]).Any();duties.IsChecked=includeDuties??hasDuties;
-        var selected=new CheckBox{Content="Μόνο η τρέχουσα επιλογή τμήματος / εκπαιδευτικού",IsChecked=false};
+        var selected=new CheckBox{Content=selectedOnly ? "Μόνο η ομάδα «" + ScheduleData.Name(school,"sections",entityId ?? "") + "»" :
+            "Μόνο η τρέχουσα επιλογή τμήματος / εκπαιδευτικού",IsChecked=selectedOnly};
         var calendarScopes=new[]{new EntityChoice("all","Συνολικό · διευθυντής / υποδιευθυντής"),new EntityChoice("teacher","Προσωπικό · ανά εκπαιδευτικό"),new EntityChoice("section","Ανά τμήμα")};
         var calendarScope=new ComboBox{ItemsSource=calendarScopes,SelectedItem=calendarScopes.FirstOrDefault(x=>x.Id==scope)??calendarScopes[0],HorizontalAlignment=HorizontalAlignment.Stretch};
         var calendarTarget=new ComboBox{HorizontalAlignment=HorizontalAlignment.Stretch};

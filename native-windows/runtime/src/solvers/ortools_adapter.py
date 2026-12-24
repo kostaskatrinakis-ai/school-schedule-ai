@@ -462,7 +462,29 @@ class ORToolsSolverAdapter:
 
 
 
+        synchronized_windows = set()
+        if payload.school_type == "gel":
+            from src.services.gel_validation import orientation_paths
+            for band, paths in orientation_paths(payload).items():
+                main_key = "GROUP::" + band
+                core_key = main_key.removesuffix("_main") + "_core"
+                members = parallel_sections.pop(core_key, []) + parallel_sections.pop(main_key, [])
+                if not members:
+                    continue
+                # Link the occupied slots of the whole path, never force all
+                # 6-hour courses to be simultaneous across unrelated tracks.
+                parallel_sections[main_key] = members
+                synchronized_windows.add(main_key)
+                for di in range(num_days):
+                    for pi in range(num_periods):
+                        active = model.NewBoolVar(f"gel_window_{band}_{di}_{pi}")
+                        for own, core in paths:
+                            model.Add(raw_section_active[own, di, pi] + raw_section_active[core, di, pi] == active)
+                diagnostics.append(f"Synchronized GEL orientation window for {len(paths)} pupil routes.")
+
         for parallel_key, raw_section_ids in parallel_sections.items():
+            if parallel_key in synchronized_windows:
+                continue
             if len(raw_section_ids) < 2:
                 continue
             from src.services.teaching_rotation import rotation_assignment_deficits

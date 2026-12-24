@@ -207,6 +207,42 @@ def build_validation_summary(
     return "\n".join(lines)
 
 
+def _verified_emergency_cover(data, plan, requirements_by_id):
+    """An altered teacher is valid only for a matching, staffed original-day lesson.
+
+    Reconstruct the allowed staff from the base occurrences and the actual
+    absence periods. A change label or a claimed replacement ID is not proof.
+    """
+    from src.services.emergency_absence import emergency_options
+    from src.services.emergency_occurrences import snapshot_occurrences
+    from src.services.emergency_staffing import align_staffed_occurrences
+
+    actual = plan.repaired_schedule.entries()
+    replacements = [entry for entry in actual
+                    if entry.assignment_id in requirements_by_id
+                    and entry.teacher_id != requirements_by_id[entry.assignment_id].teacher_id]
+    if not replacements:
+        return False
+    if any(entry.slot.day != plan.day or not 1 <= entry.slot.period <= data.schedule_frame.periods_per_day
+           for entry in actual):
+        return False
+    occupied = Counter((teacher, entry.slot.period) for entry in actual
+                       for teacher in (entry.teacher_id, entry.co_teacher_id) if teacher)
+    for entry in replacements:
+        requirement = requirements_by_id[entry.assignment_id]
+        if (not requirement.is_co_teaching or entry.teacher_id != requirement.co_teacher_id
+                or entry.co_teacher_id is not None or occupied[entry.teacher_id, entry.slot.period] != 1):
+            return False
+    try:
+        partial, extend, _ = emergency_options(data, plan.model_dump(mode="json"))
+        snapshot = snapshot_occurrences(data, plan.day.value, plan.absent_teacher_ids,
+                                        plan.unavailable_room_ids, plan.absent_section_ids, partial, extend)
+        return align_staffed_occurrences(snapshot, actual) is not None
+    except (KeyError, ValueError):
+        # Inconsistent source data must retain the regular mismatch error.
+        return False
+
+
 def validate_school_input(input_data: SchoolScheduleInput) -> list[ValidationIssue]:
     from src.services.editable_schedule_rules import active_input, rule_input_errors
     input_data = active_input(input_data)
@@ -738,7 +774,7 @@ def validate_school_input(input_data: SchoolScheduleInput) -> list[ValidationIss
                 )
             )
 
-    def validate_schedule_entries(schedule, source_label: str):
+    def validate_schedule_entries(schedule, source_label: str, *, verified_cover: bool = False):
         for entry in schedule.entries():
             requirement = requirements_by_id.get(entry.assignment_id)
             if requirement is None:
@@ -750,7 +786,8 @@ def validate_school_input(input_data: SchoolScheduleInput) -> list[ValidationIss
                     )
                 )
                 continue
-            if entry.teacher_id != requirement.teacher_id or entry.subject_id != requirement.subject_id or entry.section_id != requirement.section_id:
+            if ((entry.teacher_id != requirement.teacher_id and not verified_cover)
+                    or entry.subject_id != requirement.subject_id or entry.section_id != requirement.section_id):
                 issues.append(
                     ValidationIssue(
                         code="schedule_entry_requirement_mismatch",
@@ -873,7 +910,8 @@ def validate_school_input(input_data: SchoolScheduleInput) -> list[ValidationIss
                                   message=message) for message in saved_pupil_messages(input_data))
 
     for plan in input_data.emergency_plans:
-        validate_schedule_entries(plan.repaired_schedule, f"emergency_plan:{plan.id}")
+        validate_schedule_entries(plan.repaired_schedule, f"emergency_plan:{plan.id}",
+                                  verified_cover=_verified_emergency_cover(input_data, plan, requirements_by_id))
         day_value = plan.day.value if hasattr(plan.day, "value") else str(plan.day)
         for entry in plan.repaired_schedule.entries():
             entry_day = entry.slot.day.value if hasattr(entry.slot.day, "value") else str(entry.slot.day)
@@ -1060,12 +1098,28 @@ def validate_school_input(input_data: SchoolScheduleInput) -> list[ValidationIss
         # A shared teacher can rotate between groups. Only a workload greater
         # than the common activity window proves a resource conflict here.
         group_ids = {str(section.id) for section in grouped_sections}
+        combined_window = False
+        if (input_data.school_type == "gel" and parallel_group_id.startswith("GEL_orientation_")
+                and parallel_group_id.endswith(("_main", "_core"))):
+            prefix, part = parallel_group_id.rsplit("_", 1)
+            if part == "core":
+                continue  # Check both parts together on the main pass.
+            other = teaching_groups_by_parallel_id.get(prefix + "_core", ())
+            if other:
+                combined_window = True
+                group_ids.update(s.id for s in other)
         teacher_hours = defaultdict(int)
         for requirement in input_data.teaching_requirements:
             if requirement.section_id in group_ids:
                 for teacher_id in {requirement.teacher_id, requirement.co_teacher_id} - {None}:
                     teacher_hours[teacher_id] += requirement.hours_per_week
         activity_hours = max(hours_by_group_section.values(), default=0)
+        if input_data.school_type == "gel":
+            # During setup a teacher may already cover two groups while the
+            # complementary lessons of the common window are still unassigned.
+            from src.services.gel_validation import target_total
+            planned = max((target_total(input_data, s) for s in grouped_sections), default=0)
+            activity_hours = 18 if combined_window else max(activity_hours, planned)
         from src.services.teaching_rotation import rotation_assignment_deficits, rotation_group_label
         # Incomplete explicit rotations already produce fatal, actionable errors below.
         # Do not obscure the missing complementary subject with a consequential overlap.
@@ -1241,9 +1295,17 @@ def validate_school_input(input_data: SchoolScheduleInput) -> list[ValidationIss
     for message in rotation_input_errors(input_data):
         issues.append(ValidationIssue(code="teaching_rotation", severity=ValidationSeverity.ERROR, message=message))
 
-    from src.services.staffing_deficits import staffing_deficits
-    for deficit in staffing_deficits(input_data):
-        issues.append(ValidationIssue(code="staffing_missing", severity=ValidationSeverity.WARNING, message=deficit["message"]))
+    if input_data.school_type == "gel":
+        from src.services.gel_validation import checks
+        from src.gel_curriculum import gel_assignment_advisories
+        issues.extend(ValidationIssue(code=code, severity=ValidationSeverity.ERROR, message=message)
+                      for code, message in checks(input_data))
+        issues.extend(ValidationIssue(code="gel_advisory", severity=ValidationSeverity.WARNING, message=message)
+                      for message in gel_assignment_advisories(input_data))
+    else:
+        from src.services.staffing_deficits import staffing_deficits
+        for deficit in staffing_deficits(input_data):
+            issues.append(ValidationIssue(code="staffing_missing", severity=ValidationSeverity.WARNING, message=deficit["message"]))
     if input_data.base_schedule.entries():
         from src.services.subject_distribution import distribution_errors
         issues.extend(ValidationIssue(code="saved_subject_distribution", severity=ValidationSeverity.WARNING,

@@ -130,6 +130,17 @@ def edited_school(school, payload):
     _check_references(school, kind, merged)
     result = copy.deepcopy(school)
     result[kind][index] = merged
+    if school.get("school_type") == "gel":
+        if kind == "sections" and current.get("id", "").startswith("GEL_") and current.get("is_teaching_group"):
+            if any(merged.get(key) != current.get(key) for key in changes if key != "responsible_teacher_id"):
+                raise ValueError("Για αλλαγές σε ομάδα ΓΕΛ χρησιμοποίησε τη Διαχείριση ομάδων.")
+        if kind == "teaching_requirements" or (kind == "teachers" and {"specialty", "is_special_education"} & changes.keys()):
+            from src.data_models import SchoolScheduleInput
+            from src.services.gel_validation import assignment_errors
+            scope = "requirement_id" if kind == "teaching_requirements" else "teacher_id"
+            errors = assignment_errors(SchoolScheduleInput.model_validate(result), **{scope: merged["id"]})
+            if errors:
+                raise ValueError("\n".join(errors))
     if kind == "sections" and "rotation" in changes:
         # The spacing preference belongs to the paired rotation, so save it on
         # both groups atomically. Subject/hour changes need the split form.

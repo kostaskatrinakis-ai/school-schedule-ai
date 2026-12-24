@@ -2,6 +2,7 @@
 from collections import defaultdict
 import json
 from src.data_models import SchoolScheduleInput, WeeklySchedule
+from src.services.display_names import name
 from src.services.emergency_occurrences import participants
 from src.services.schedule_archive import read_archive_payload, resolve_archive_path
 from src.teaching_group_logic import build_sections_by_id, occupied_section_ids_for_requirement
@@ -12,11 +13,11 @@ def _facts(e):
 
 
 def _display(data,e):
-    names={r.id:r.name for rows in (data.teachers,data.subjects,data.sections,data.rooms) for r in rows}
     return dict(assignment_id=e.assignment_id,day=e.slot.day.value,period=e.slot.period,
         teacher_id=e.teacher_id,co_teacher_id=e.co_teacher_id,subject_id=e.subject_id,section_id=e.section_id,room_id=e.room_id,
-        teacher=names.get(e.teacher_id,e.teacher_id),co_teacher=names.get(e.co_teacher_id,""),
-        subject=names.get(e.subject_id,e.subject_id),section=names.get(e.section_id,e.section_id),room=names.get(e.room_id,e.room_id or ""))
+        teacher=name(data, "teachers", e.teacher_id), co_teacher=name(data, "teachers", e.co_teacher_id),
+        subject=name(data, "subjects", e.subject_id), section=name(data, "sections", e.section_id),
+        room=name(data, "rooms", e.room_id))
 
 
 def compare_schedules(before_data,before,after_data,after,teacher_id=None,section_id=None):

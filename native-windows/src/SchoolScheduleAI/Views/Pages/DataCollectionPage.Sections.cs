@@ -66,19 +66,40 @@ public sealed partial class DataCollectionPage
 
     private void RenderNativeSections()
     {
-        _schoolSettings.Content = SchoolStructureTools.NativeSchool(_services, _school, LoadAsync);
+        var schoolControls = new StackPanel { Spacing = 14 };
+        schoolControls.Children.Add(SchoolTypeCard.Create(_services, _school, LoadAsync, ConfirmInlineDiscardAsync));
+        var gel = ScheduleData.IsGel(_school);
+        if (_sectionSegments != null) _sectionSegments.IsVisible = !gel;
+        if (gel)
+        {
+            schoolControls.Children.Add(GelGroupsDialog.GroupsCard(_services, _school, LoadAsync, ConfirmInlineDiscardAsync));
+            if (_sectionKind != "general")
+            {
+                _sectionKind = "general";
+                Ui.Detach(_inlineForm);
+                _sectionEntry.Content = _inlineForm;
+                if (_sectionSegments != null) NativeLayout.SelectSegment(_sectionSegments, "general");
+            }
+        }
+        schoolControls.Children.Add(SchoolStructureTools.NativeSchool(_services, _school, LoadAsync));
+        _schoolSettings.Content = schoolControls;
         _roomCard.Content = BuildNativeRooms();
         if (_sectionKind != "general") _groupEntry.Content = SchoolStructureTools.NativeGroups(_services, () => _school, LoadAsync, _sectionKind == "split");
         if (_items.Count == 0) { _nativeTable.Content = NativeLayout.Empty("Δεν υπάρχουν τμήματα ακόμη", "Πρόσθεσε το πρώτο σου τμήμα παραπάνω."); return; }
         var table = NativeLayout.Table(_items.OfType<JsonObject>(),
-            ("Διόρθωση", .65, item => Ui.Button("Διόρθωση", async () => { if (await ConfirmInlineDiscardAsync()) ResetInlineForm(item, _items.IndexOf(item)); })),
+            ("Διόρθωση", .65, item => Ui.Button("Διόρθωση", async () =>
+            {
+                if (!await ConfirmInlineDiscardAsync()) return;
+                if (!ScheduleData.IsGelGroup(_school, item)) ResetInlineForm(item, _items.IndexOf(item));
+                else if (await GelGroupsDialog.ShowAsync(_services, _school, item)) await LoadAsync();
+            })),
             ("Τμήμα", 2, item => NativeLayout.Cell(Text(item["name"]))),
             ("Τάξη", .6, item => NativeLayout.Cell(Text(item["grade"]) switch { "1" => "Α΄", "2" => "Β΄", "3" => "Γ΄", var x => x })),
             ("Μαθητές", .7, item => NativeLayout.Cell(Text(item["student_count"] ?? item["count"]))),
             ("Υπεύθυνος", 1.5, item => NativeLayout.Cell(EntityName("teachers", Text(item["responsible_teacher_id"])))),
-            ("Ενέργεια", .7, item => NativeDeleteButton("section", item)));
+            ("Ενέργεια", .7, item => ScheduleData.IsGelGroup(_school, item) ? NativeLayout.Cell("Ομάδα ΓΕΛ") : NativeDeleteButton("section", item)));
         table.MinHeight = 360; table.MaxHeight = 780; table.Height = Math.Clamp(_items.Count * 38 + 48, 360, 780);
-        table.SelectionChanged += async (_, _) => { if (table.SelectedItem is JsonObject item && await ConfirmInlineDiscardAsync()) ResetInlineForm(item, _items.IndexOf(item)); };
+        table.SelectionChanged += async (_, _) => { if (table.SelectedItem is JsonObject item && !ScheduleData.IsGelGroup(_school, item) && await ConfirmInlineDiscardAsync()) ResetInlineForm(item, _items.IndexOf(item)); };
         _nativeTable.Content = new Expander { Header = $"Καταχωρημένα τμήματα · {_items.Count}", IsExpanded = true, HorizontalContentAlignment = HorizontalAlignment.Stretch, Content = table };
     }
 

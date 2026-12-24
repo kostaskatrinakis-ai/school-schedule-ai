@@ -26,10 +26,13 @@ public static class EmergencyScheduleProjection
             if (!requirements.TryGetValue(ScheduleData.S(assignment, "requirement_id"), out var requirement)) continue;
             var sectionId = ScheduleData.S(requirement, "section_id");
             sections.TryGetValue(sectionId, out var section);
+            var gelGroup = ScheduleData.IsGelGroup(school, section);
             var members = section?["member_section_ids"] as JsonArray;
             var expanded = members is { Count: > 0 } ? members.Select(id => id!.ToString()).ToArray() : [sectionId];
-            var present = expanded.Where(id => !absentSections.Contains(id)).ToArray();
+            var present = expanded.Where(id => !absentSections.Contains(id) &&
+                (!gelGroup || ScheduleData.SectionContains(school, sectionId, id))).ToArray();
             if (present.Length == 0) continue;
+            var groupName = gelGroup ? ScheduleData.Name(school, "sections", sectionId) : "";
             var subjectId = ScheduleData.S(requirement, "subject_id");
             var subject = ScheduleData.Name(school, "subjects", subjectId);
             foreach (var entry in ScheduleData.Objects(assignment["entries"]))
@@ -42,6 +45,7 @@ public static class EmergencyScheduleProjection
                     var sectionName = members is { Count: > 0 }
                         ? string.Join(" + ", present.Select(id => ScheduleData.Name(school, "sections", id)))
                         : ScheduleData.Name(school, "sections", sectionId);
+                    if (gelGroup) sectionName = $"{groupName} ({sectionName})";
                     var text = compact ? sectionName : sectionName + "\n" + subject;
                     var lesson = new EmergencyLessonPresentation(subjectId, subject, text);
                     if (!absentTeachers.Contains(teacherId)) Add(teacherId, period, lesson);
@@ -54,6 +58,7 @@ public static class EmergencyScheduleProjection
                 else
                 {
                     var text = compact ? subject : subject + "\n" + ScheduleData.Name(school, "teachers", teacherId);
+                    if (gelGroup) text = groupName + "\n" + text;
                     if (section is not null && ScheduleData.B(section, "is_teaching_group"))
                     {
                         var counts = section["member_student_counts"] as JsonObject;

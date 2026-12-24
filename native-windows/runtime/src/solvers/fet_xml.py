@@ -126,10 +126,11 @@ def export_fet(data,path):
     for day in days:add(add(dl,'Day'),'Name',day)
     hl=add(root,'Hours_List');add(hl,'Number_of_Hours',periods)
     for period in range(1,periods+1):add(add(hl,'Hour'),'Name',str(period))
-    students=add(root,'Students_List');year=add(students,'Year');add(year,'Name','School');add(year,'Number_of_Students',sum(s.count for s in data.sections))
+    students=add(root,'Students_List');year=add(students,'Year');add(year,'Name','School');add(year,'Number_of_Students',sum(s.count for s in data.sections if not s.is_teaching_group))
     for section in sorted(data.sections,key=lambda s:s.id):
         group=add(year,'Group');add(group,'Name',section.id);add(group,'Number_of_Students',section.count);add(group,'Comments',section.name)
-        atomic=add(group,'Subgroup');add(atomic,'Name',section.id+'.atomic');add(atomic,'Number_of_Students',section.count)
+        for name, count in plan.student_sets.get(section.id, [(section.id+'.atomic', section.count)]):
+            atomic=add(group,'Subgroup');add(atomic,'Name',name);add(atomic,'Number_of_Students',count)
     for list_tag,item_tag,items in [('Teachers_List','Teacher',data.teachers),('Subjects_List','Subject',data.subjects),('Rooms_List','Room',data.rooms)]:
         node=add(root,list_tag)
         for item in sorted(items,key=lambda x:x.id):
@@ -153,8 +154,12 @@ def export_fet(data,path):
                 node=constraint(space,'ConstraintActivityPreferredRooms',[('Activity_Id',aid),('Number_of_Preferred_Rooms',len(rooms))])
                 for room in rooms:add(node,'Preferred_Room',room)
     _write_rules(plan, times, space, byreq, data.solver_rules.avoid_student_gaps)
+    if plan.gym:
+        plan.gym.write(data, root, times, byreq)
     if data.solver_rules.avoid_student_gaps:
         for section in data.sections:
+            if section.is_teaching_group:
+                continue  # Continuity applies to pupils, across all their lessons.
             constraint(times,'ConstraintStudentsSetMaxGapsPerDay',[('Students',section.id),('Max_Gaps',0)])
             constraint(times,'ConstraintStudentsSetEarlyMaxBeginningsAtSecondHour',[('Students',section.id),('Max_Beginnings_At_Second_Hour',0)])
     ET.indent(root)

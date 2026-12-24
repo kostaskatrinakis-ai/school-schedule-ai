@@ -136,6 +136,19 @@ public sealed class AssistantAppControlRouter(AppServices services)
         }
         if (normalized.Contains("pdf") && ContainsAny(normalized, "εξαγωγ", "export", "ληψη"))
         {
+            if (ContainsAny(normalized, "ομαδ", "group"))
+            {
+                var school = await services.Store.LoadAsync(token);
+                if (ScheduleData.IsGel(school))
+                {
+                    var groups = ScheduleData.Objects(school["sections"]).Where(s => ScheduleData.IsGelGroup(school, s))
+                        .Select(s => ScheduleData.S(s, "id")).ToHashSet();
+                    var matches = MatchedIds(school, "sections", normalized).Where(groups.Contains).ToArray();
+                    var target = matches.Length == 1 ? matches[0] : null;
+                    await new ScheduleExportDialog(services, school, "section", target, "pdf", selectedOnly: target != null).ShowAsync();
+                    return "Άνοιξα την εξαγωγή PDF για τμήματα και ομάδες ΓΕΛ.";
+                }
+            }
             var path = await services.Dialogs.SaveFileAsync("Εξαγωγή PDF", "school_schedule.pdf", ["*.pdf"]);
             if (path is null)
                 return "Ακυρώθηκε η εξαγωγή PDF.";
@@ -190,6 +203,9 @@ public sealed class AssistantAppControlRouter(AppServices services)
     {
         if (!ContainsAny(normalized, "ανοιξ", "πηγαιν", "μεταφερ", "σελιδα", "καρτελα", "δειξ", "open", "show", "go to"))
             return null;
+        if (ContainsAny(normalized, "γελ", "προσανατολισ", "τυπο σχολει", "gel group", "school type") &&
+            ContainsAny(normalized, "δημιουργ", "βαλε", "φτιαξ", "αλλαξ", "φορτωσ", "διαγραφ", "create", "change", "load", "delete"))
+            return null;
         var page = PageKey(normalized);
         if (page is null)
             return null;
@@ -201,7 +217,7 @@ public sealed class AssistantAppControlRouter(AppServices services)
     {
         if (ContainsAny(normalized, "ανα ημερα", "by day")) return ("schedule_by_day", "schedule_by_day.xlsx");
         if (ContainsAny(normalized, "ανα καθηγητ", "by teacher")) return ("schedule_by_teacher", "schedule_by_teacher.xlsx");
-        if (ContainsAny(normalized, "ανα τμημα", "by section")) return ("schedule_by_section", "schedule_by_section.xlsx");
+        if (ContainsAny(normalized, "ανα τμημα", "by section", "ανα ομαδα γελ", "ανα ομαδα προσανατολισ", "by gel group")) return ("schedule_by_section", "schedule_by_section.xlsx");
         if (ContainsAny(normalized, "εφημερ", "duties", "duty")) return ("duties", "duties.xlsx");
         if (ContainsAny(normalized, "εκτακ", "emergency")) return ("emergency", "emergency.xlsx");
         if (ContainsAny(normalized, "προγραμμα", "schedule", "timetable")) return ("schedule_full", "schedule_full.xlsx");
@@ -245,6 +261,7 @@ public sealed class AssistantAppControlRouter(AppServices services)
         if (ContainsAny(normalized, "τμημα", "τμηματα", "δομη", "αιθουσ", "section", "sections", "room", "rooms")) return "sections";
         if (ContainsAny(normalized, "live", "ζωνταν")) return "live";
         if (ContainsAny(normalized, "προγραμμα", "schedule", "timetable")) return "schedule";
+        if (ContainsAny(normalized, "τυπο σχολει", "ομαδεσ γελ", "ομαδες γελ", "προσανατολισ", "school type", "gel group")) return "sections";
         return null;
     }
 

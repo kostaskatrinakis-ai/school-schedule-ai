@@ -1,7 +1,8 @@
 """Navigable, selected-day-only emergency workbook with changes and coverage notes."""
 from io import BytesIO
 from openpyxl import load_workbook
-from src.services.emergency_occurrences import schedule_of
+from src.services.display_names import name
+from src.services.emergency_occurrences import lesson_name, schedule_of
 from src.services.emergency_rule_audit import DAY_NAMES
 from src.services.schedule_excel_style import frame, text_cell, finish, internal_link
 from src.services.schedule_excel_views import export_schedule_views
@@ -17,13 +18,17 @@ def export_emergency_plan(data, plan):
                 section.member_section_ids = [m for m in section.member_section_ids if m not in plan.absent_section_ids]
                 section.member_student_counts = {m:c for m,c in section.member_student_counts.items() if m not in plan.absent_section_ids}
                 section.member_student_numbers = {m:n for m,n in section.member_student_numbers.items() if m not in plan.absent_section_ids}
+                # GEL orientations, shared cores and general education can
+                # have identical member classes. Preserve their distinct names.
+                if data.school_type == "gel":
+                    continue
                 original = next(s for s in data.sections if s.id == section.id)
                 if set(original.member_section_ids) != set(section.member_section_ids):
                     member_names = [s.name for s in data.sections if s.id in section.member_section_ids]
                     suffix = original.name[original.name.rfind('('):] if '(' in original.name else ''
                     section.name = '+'.join(member_names) + (' ' + suffix if suffix else '')
     view_data.schedule_frame.days = [plan.day]
-    schedule = schedule_of([e for e in plan.repaired_schedule.entries() if e.slot.day == plan.day])
+    schedule = schedule_of([e.model_copy(deep=True) for e in plan.repaired_schedule.entries() if e.slot.day == plan.day])
     # Version2 records actual participants. Legacy records are filtered by their
     # day as well, and a declared absent co-teacher never appears in the workbook.
     for e in schedule.entries():
@@ -37,9 +42,10 @@ def export_emergency_plan(data, plan):
     notes = book.create_sheet("Αλλαγές και κάλυψη")
     frame(notes, "Έκτακτο — " + DAY_NAMES.get(plan.day.value, plan.day.value), 5)
     text_cell(notes, 3, 1, "Ξεχωριστή ημερήσια προβολή. Το κανονικό πρόγραμμα παραμένει ίδιο.", left=True)
-    names = {v.id: v.name for rows in [data.teachers, data.sections, data.rooms] for v in rows}
-    text_cell(notes, 4, 1, "Απόντες εκπαιδευτικοί: " + ", ".join(names.get(t, "Εκπαιδευτικός που λείπει") for t in plan.absent_teacher_ids), left=True)
-    text_cell(notes, 5, 1, "Απόντα τμήματα: " + (", ".join(names.get(s, "Τμήμα που λείπει") for s in plan.absent_section_ids) or '—'), left=True)
+    teachers = ", ".join(name(data, "teachers", tid) for tid in plan.absent_teacher_ids)
+    sections = ", ".join(name(data, "sections", sid) for sid in plan.absent_section_ids)
+    text_cell(notes, 4, 1, "Απόντες εκπαιδευτικοί: " + teachers, left=True)
+    text_cell(notes, 5, 1, "Απόντα τμήματα: " + (sections or "—"), left=True)
     labels = ["Μάθημα / εκπαιδευτικός", "Αρχική ώρα", "Νέα ώρα", "Αλλαγή", "Αιτία"]
     for col, label in enumerate(labels, 1): text_cell(notes, 6, col, label, header=True)
     def change_label(change):
@@ -51,20 +57,27 @@ def export_emergency_plan(data, plan):
             return 'Μόνο παρόντες μαθητές' + movement
         if change.get("kind") != "moved": return "Διατηρήθηκε"
         return "Μετακινήθηκε νωρίτερα" if change.get("new_period", 0) < change.get("original_period", 0) else "Μετακινήθηκε αργότερα"
+    requirements = {r.id: r for r in data.teaching_requirements}
     row = 7
     for change in plan.changes:
-        for col, value in enumerate([change.get("label"), change.get("original_period"), change.get("new_period") or "—", change_label(change), change.get("reason")], 1):
+        # Older saved proposals may have resolved a class as its homeroom.
+        # Render the original assignment when it still matches this change.
+        label = change.get("label")
+        req = requirements.get(change.get("assignment_id"))
+        if req and req.section_id == change.get("section_id") and req.teacher_id == change.get("teacher_id"):
+            label = lesson_name(data, req)
+        for col, value in enumerate([label, change.get("original_period"), change.get("new_period") or "—", change_label(change), change.get("reason")], 1):
             text_cell(notes, row, col, value, left=True)
         row += 1
     row += 1
     for coverage in plan.pupil_coverage:
         if not coverage.get("full_class"):
-            text_cell(notes, row, 1, names.get(coverage["section_id"], "Τμήμα που λείπει")+f" · {coverage.get('period', '')}η ώρα", left=True)
+            text_cell(notes, row, 1, name(data, "sections", coverage["section_id"])+f" · {coverage.get('period', '')}η ώρα", left=True)
             text_cell(notes, row, 2, f"{coverage['covered_students']}/{coverage['total_students']} μαθητές", left=True)
             text_cell(notes, row, 4, "Μερική κάλυψη ομάδας· οι υπόλοιποι μαθητές δεν εμφανίζονται ως καλυμμένοι.", left=True)
             row += 1
     for teacher, periods in plan.absent_teacher_periods.items():
-        text_cell(notes, row, 1, f"{names.get(teacher, teacher)} · απουσία μόνο ώρες: " + ", ".join(map(str, periods)), left=True); row += 1
+        text_cell(notes, row, 1, f"{name(data, 'teachers', teacher)} · απουσία μόνο ώρες: " + ", ".join(map(str, periods)), left=True); row += 1
     for gap in plan.supervision_gaps:
         text_cell(notes, row, 1, gap["message"], left=True); row += 1
     if plan.target_date:

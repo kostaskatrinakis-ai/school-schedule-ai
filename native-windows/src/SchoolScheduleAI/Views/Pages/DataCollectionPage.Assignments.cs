@@ -19,25 +19,57 @@ public sealed partial class DataCollectionPage
 
     private async Task RenderNativeAssignmentsAsync()
     {
+        ++_coverageVersion;
         if (!ScheduleData.Choices(_school, "sections").Any()) { _assignmentsContent.Content = NativeLayout.Empty("Πρόσθεσε πρώτα τμήματα", "Οι αναθέσεις γίνονται ανά τμήμα. Δημιούργησε τμήματα στη σελίδα «Τμήματα & Δομή»."); return; }
-        var modes = NativeLayout.Segments([("section", "Ανά τμήμα"), ("teacher", "Ανά καθηγητή")], _assignmentMode, async mode => { _assignmentMode = mode; await RenderNativeAssignmentsAsync(); });
+        var gel = ScheduleData.IsGel(_school);
+        if (!gel && _assignmentMode == "group") _assignmentMode = "section";
+        (string, string)[] options = gel
+            ? [("section", "Ανά τμήμα"), ("group", "Ανά ομάδα ΓΕΛ"), ("teacher", "Ανά καθηγητή")]
+            : [("section", "Ανά τμήμα"), ("teacher", "Ανά καθηγητή")];
+        var modes = NativeLayout.Segments(options, _assignmentMode, async mode => { _assignmentMode = mode; await RenderNativeAssignmentsAsync(); });
         var body = new StackPanel { Spacing = 14, Children = { NativeLayout.Row(Ui.Secondary("Προβολή:"), modes) } };
         _assignmentsContent.Content = body;
         if (_assignmentMode == "teacher") { body.Children.Add(CurriculumTeacherSummary.Build(_services, () => _school, LoadAsync, text => _status.Text = text)); return; }
-        var section = new ComboBox { ItemsSource = ScheduleData.Choices(_school, "sections"), Width = 280 };
+        var choices = ScheduleData.Choices(_school, "sections");
+        var byGroup = _assignmentMode == "group";
+        if (gel)
+        {
+            var groups = ScheduleData.Objects(_school["sections"]).Where(s => ScheduleData.B(s, "is_teaching_group"))
+                .Select(s => ScheduleData.S(s, "id")).ToHashSet();
+            choices = choices.Where(c => groups.Contains(c.Id) == byGroup).ToArray();
+            body.Children.Add(Ui.Secondary(byGroup
+                ? "Ανάθεσε τα μαθήματα κάθε ομάδας χωριστά. Στη Γ΄ έλεγξε και τις ομάδες γενικής παιδείας και κοινής διδασκαλίας."
+                : "Ο στόχος αφορά κάθε μαθητή μαζί με τις ομάδες του. Επίλεξε μία ξένη γλώσσα και ένα από τα Θρησκευτικά ή την Ηθική όπου προβλέπονται. Για διαφορετικές επιλογές στο ίδιο τμήμα όρισε ομάδες."));
+            body.Children.Add(Ui.Button("Τμήματα και ομάδες ΓΕΛ", () => _services.RequestNavigationAsync("sections")));
+            if (choices.Length == 0)
+            {
+                body.Children.Add(NativeLayout.Empty("Δεν υπάρχουν ακόμη ομάδες", "Άνοιξε «Τμήματα και ομάδες ΓΕΛ» και επίλεξε «Διαχείριση ομάδων ΓΕΛ»."));
+                return;
+            }
+        }
+        var section = new ComboBox { ItemsSource = choices, Width = byGroup ? 390 : 280 };
         SelectChoice(section, _workingSection); _workingSection = (section.SelectedItem as EntityChoice)?.Id ?? "";
         var statistics = new ContentControl(); var form = new ContentControl(); var table = new ContentControl(); var editing = new ContentControl();
-        body.Children.Add(NativeLayout.Row(NativeField("Τμήμα", section), statistics)); body.Children.Add(form); body.Children.Add(editing); body.Children.Add(new Separator()); body.Children.Add(table);
+        body.Children.Add(NativeLayout.Row(NativeField(byGroup ? "Ομάδα ΓΕΛ" : "Τμήμα", section), statistics)); body.Children.Add(form); body.Children.Add(editing); body.Children.Add(new Separator()); body.Children.Add(table);
         section.SelectionChanged += async (_, _) => { _workingSection = (section.SelectedItem as EntityChoice)?.Id ?? ""; await LoadCoverage(); };
         await LoadCoverage();
         async Task LoadCoverage()
         {
             var version = ++_coverageVersion;
-            var coverage = await _services.Engine.ControlAsync("curriculum-coverage", new() { ["section_id"] = _workingSection });
+            var sectionId = _workingSection;
+            form.Content = table.Content = statistics.Content = editing.Content = null;
+            var coverage = await _services.Engine.ControlAsync("curriculum-coverage", new() { ["section_id"] = sectionId });
             if (version != _coverageVersion) return;
+            if (coverage["status"]?.ToString() == "error")
+            {
+                form.Content = Ui.Secondary(WorkspacePage.ResultMessage(coverage));
+                return;
+            }
             var rows = (coverage["rows"] as JsonArray ?? []).OfType<JsonObject>().ToArray();
+            if (gel && !byGroup) rows = GelAssignments.VisibleRows(rows);
             statistics.Content = NativeLayout.Stats(("Στόχος", coverage["summary"]?["total_target_hours"]?.ToString() ?? rows.Sum(r => Int(r["target_hours"])).ToString()), ("Ανατεθειμένες", coverage["summary"]?["assigned_hours"]?.ToString() ?? rows.Sum(r => Int(r["assigned_hours"])).ToString()));
-            var subject = new ComboBox { Width = 240, ItemsSource = new[] { new EntityChoice("", "1. Διάλεξε μάθημα") }.Concat(rows.Select(r => new EntityChoice(Text(r["subject_id"]), Text(r["subject_name"]) + $" · {Int(r["remaining_hours"])}ω υπόλοιπο"))).ToArray(), SelectedIndex = 0 };
+            var assignable = rows.Where(r => !gel || Int(r["remaining_hours"]) > 0).ToArray();
+            var subject = new ComboBox { Width = gel ? 350 : 240, ItemsSource = new[] { new EntityChoice("", gel && assignable.Length == 0 ? "Δεν απομένουν ώρες εδώ" : "1. Διάλεξε μάθημα") }.Concat(assignable.Select(r => new EntityChoice(Text(r["subject_id"]), Text(r["subject_name"]) + $" · {Int(r["remaining_hours"])}ω υπόλοιπο"))).ToArray(), SelectedIndex = 0 };
             var type = new ComboBox { Width = 160, ItemsSource = new[] { new EntityChoice("A", "Α΄ ανάθεση"), new EntityChoice("B", "Β΄ ανάθεση"), new EntityChoice("C", "Γ΄ ανάθεση"), new EntityChoice("ANY", "Όλες") }, SelectedIndex = 0 };
             var teacher = new ComboBox { Width = 240 }; var coTeacher = new ComboBox { Width = 240 };
             var hours = new NumericUpDown { Minimum = 1, Maximum = 40, Value = 2, Width = 100 };
@@ -47,35 +79,48 @@ public sealed partial class DataCollectionPage
             Avalonia.Automation.AutomationProperties.SetName(subject, "Μάθημα"); Avalonia.Automation.AutomationProperties.SetName(type, "Τύπος ανάθεσης"); Avalonia.Automation.AutomationProperties.SetName(teacher, "Εκπαιδευτικός");
             var co = new CheckBox { Content = "Συνδιδασκαλία" }; var hint = Ui.Secondary("");
             JsonObject? Row() => rows.FirstOrDefault(r => Text(r["subject_id"]) == (subject.SelectedItem as EntityChoice)?.Id);
+            string? Rank(string? second = null) => GelAssignments.Rank(_school, Row(),
+                (type.SelectedItem as EntityChoice)?.Id ?? "A", (teacher.SelectedItem as EntityChoice)?.Id, second);
             var add = Ui.Button("Προσθήκη", async () =>
             {
+                var rank = Rank(co.IsChecked == true ? (coTeacher.SelectedItem as EntityChoice)?.Id : null);
+                if (rank == null || version != _coverageVersion) return;
                 var row = Row(); var groups = (row?["blocking_group_ids"] as JsonArray ?? []).Select(x => x!.ToString()).ToArray();
-                var assignment = new JsonObject { ["section_id"] = groups.Length == 1 ? groups[0] : _workingSection,
+                var assignment = new JsonObject { ["section_id"] = groups.Length == 1 ? groups[0] : sectionId,
                     ["subject_id"] = (subject.SelectedItem as EntityChoice)?.Id, ["teacher_id"] = (teacher.SelectedItem as EntityChoice)?.Id,
-                    ["hours_per_week"] = (int)(hours.Value ?? 1), ["assignment_type"] = (type.SelectedItem as EntityChoice)?.Id == "ANY" ? "A/B" : (type.SelectedItem as EntityChoice)?.Id,
+                    ["hours_per_week"] = (int)(hours.Value ?? 1), ["assignment_type"] = rank,
                     ["is_co_teaching"] = co.IsChecked == true, ["co_teacher_id"] = co.IsChecked == true ? (coTeacher.SelectedItem as EntityChoice)?.Id : null };
                 EnsureNativeSaved(await _services.Engine.ControlAsync("apply-intent", new() { ["assistant_text"] = "Προσθήκη ανάθεσης από φόρμα", ["needs_clarification"] = false, ["actions"] = new JsonArray(new JsonObject { ["action_type"] = "create_assignment", ["assignment"] = assignment }) }));
                 _services.Refresh(); await LoadAsync();
             }); add.Classes.Add("primary");
             void CoTeachers()
             {
-                coTeacher.ItemsSource = (teacher.ItemsSource?.Cast<EntityChoice>() ?? []).Where(c => c.Id.Length > 0 && c.Id != (teacher.SelectedItem as EntityChoice)?.Id).ToArray(); coTeacher.SelectedIndex = 0;
+                var candidates = gel ? ScheduleData.Choices(_school, "teachers") : teacher.ItemsSource?.Cast<EntityChoice>() ?? [];
+                coTeacher.ItemsSource = candidates.Where(c => c.Id.Length > 0 && c.Id != (teacher.SelectedItem as EntityChoice)?.Id && Rank(c.Id) != null).ToArray(); coTeacher.SelectedIndex = 0;
                 coTeacher.IsVisible = co.IsChecked == true;
                 var selected = Row(); var groups = selected?["blocking_group_ids"] as JsonArray;
-                add.IsEnabled = selected is not null && (teacher.SelectedItem as EntityChoice)?.Id.Length > 0 && (groups?.Count ?? 0) <= 1 && (co.IsChecked != true || coTeacher.SelectedItem is EntityChoice);
+                add.IsEnabled = selected is not null && (teacher.SelectedItem as EntityChoice)?.Id.Length > 0 && (groups?.Count ?? 0) <= 1 && (co.IsChecked != true || coTeacher.SelectedItem is EntityChoice) && Rank() != null;
                 co.IsEnabled = selected is not null && (teacher.SelectedItem as EntityChoice)?.Id.Length > 0;
             }
             void Teachers()
             {
                 var row = Row(); var eligibility = row?["eligible_teacher_ids_by_type"]?[(type.SelectedItem as EntityChoice)?.Id ?? "A"] as JsonArray;
                 var allowed = eligibility?.Select(x => x!.ToString()).ToHashSet();
+                if (gel) allowed ??= [];
                 teacher.ItemsSource = new[] { new EntityChoice("", "3. Διάλεξε καθηγητή") }.Concat(ScheduleData.Choices(_school, "teachers").Where(t => allowed is null || allowed.Contains(t.Id))).ToArray(); teacher.SelectedIndex = 0;
                 type.IsEnabled = row is not null; teacher.IsEnabled = row is not null; CoTeachers();
                 hint.Text = row is null ? "Διάλεξε μάθημα για να δεις τους κατάλληλους καθηγητές." : $"Στόχος {Int(row["target_hours"])}ω · Ανατεθειμένες {Int(row["assigned_hours"])}ω · Υπόλοιπο {Int(row["remaining_hours"])}ω";
                 if (row?["blocking_group_names"] is JsonArray { Count: > 0 } names) hint.Text += " · Ομάδα διδασκαλίας: " + string.Join(", ", names.Select(x => x!.ToString()));
                 else if (allowed?.Count == 0) hint.Text += " · Κανένας καθηγητής δεν έχει αυτό το μάθημα στον επιλεγμένο τύπο ανάθεσης.";
             }
-            subject.SelectionChanged += (_, _) => { hours.Value = Math.Max(1, Int(Row()?["remaining_hours"])); Teachers(); }; type.SelectionChanged += (_, _) => Teachers(); teacher.SelectionChanged += (_, _) => CoTeachers(); co.IsCheckedChanged += (_, _) => CoTeachers(); Teachers();
+            subject.SelectionChanged += (_, _) =>
+            {
+                var remaining = Math.Max(1, Int(Row()?["remaining_hours"]));
+                if (gel) hours.Maximum = remaining;
+                hours.Value = remaining;
+                Teachers();
+            };
+            type.SelectionChanged += (_, _) => Teachers(); teacher.SelectionChanged += (_, _) => CoTeachers(); co.IsCheckedChanged += (_, _) => CoTeachers(); Teachers();
             form.Content = new StackPanel { Spacing = 10, Children = { NativeLayout.Row(subject, type, teacher, NativeField("Ώρες", hours), add), NativeLayout.Row(co, coTeacher), hint } };
             var assignments = _items.OfType<JsonObject>().Where(r => Text(r["section_id"]) == _workingSection || rows.Any(c => (c["blocking_group_ids"] as JsonArray ?? []).Any(id => id?.ToString() == Text(r["section_id"])) && Text(c["subject_id"]) == Text(r["subject_id"]))).ToArray();
             Control AssignmentActions(JsonObject row)

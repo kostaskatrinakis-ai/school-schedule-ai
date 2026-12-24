@@ -45,9 +45,12 @@ The school and the names in the pictures are fictional.
 - **Περιορισμοί και προτιμήσεις για όλους τους εκπαιδευτικούς, χωρίς όριο.** Η εφαρμογή δεν βάζει όριο στον αριθμό εκπαιδευτικών, τμημάτων ή κανόνων.
 - **Εφημερίες αυτόματα και δίκαια.** Μοιράζει τις εφημερίες με βάση το πρόγραμμα, ώστε το φορτίο να ισορροπεί.
 - **Έκτακτο πρόγραμμα** για την ημέρα που λείπουν εκπαιδευτικοί.
+- **Για Γυμνάσιο και ημερήσιο Γενικό Λύκειο (ΓΕΛ).** Επιλέγετε τύπο σχολείου και η εφαρμογή φορτώνει τα μαθήματα και τις εβδομαδιαίες ώρες κάθε τάξης.
 - **Όλα στον υπολογιστή σας.** Ο υπολογισμός του προγράμματος γίνεται τοπικά.
 
-> **Έχει δοκιμαστεί μόνο σε Γυμνάσια.** Δεν έχει δοκιμαστεί σε Λύκεια ή άλλους τύπους σχολείων.
+> **Νέο στην έκδοση 1.2.1: υποστήριξη ημερήσιου ΓΕΛ.** Δείτε τον [οδηγό ΓΕΛ 2026–2027](native-windows/docs/05-user-guides/gel.md).
+>
+> **Τι έχει δοκιμαστεί:** το Γυμνάσιο με δεδομένα πραγματικού σχολείου. Το ΓΕΛ με εικονικό σχολείο και στις τρεις τάξεις, όχι ακόμη σε πραγματικό Λύκειο. Τα εσπερινά ΓΕΛ και τα ΕΠΑΛ δεν υποστηρίζονται.
 
 Αυτό το αποθετήριο περιέχει την **έκδοση για Windows**. Υπάρχει και έκδοση για macOS, που θα δημοσιευτεί αργότερα. Το περιβάλλον της εφαρμογής είναι στα ελληνικά.
 
@@ -90,6 +93,8 @@ The school and the names in the pictures are fictional.
 - μάθημα σε συγκεκριμένη αίθουσα, εργαστήρια, διαθεσιμότητα αιθουσών
 - διαδοχή μαθημάτων, ομάδες και εναλλαγές τμημάτων, κοινή ώρα λήξης σχολείου
 
+Στο ΓΕΛ, οι ομάδες προσανατολισμού, ξένης γλώσσας και Θρησκευτικών ή Ηθικής μπορούν να περιέχουν μαθητές από διαφορετικά τμήματα.
+
 Όταν οι κανόνες δεν μπορούν να ικανοποιηθούν όλοι μαζί, η εφαρμογή εξηγεί ποιος κανόνας εμποδίζει τη λύση.
 
 ### Εφημερίες
@@ -124,7 +129,7 @@ The school and the names in the pictures are fictional.
 ### Εγκατάσταση
 
 1. Κατεβάστε το αρχείο ZIP από τη σελίδα **Releases** του αποθετηρίου.
-2. Αποσυμπιέστε το σε δικό του φάκελο.
+2. Αποσυμπιέστε το σε δικό του φάκελο με σύντομη διαδρομή, π.χ. `C:\SchoolAI`, ώστε να μην ξεπεραστεί το όριο μήκους διαδρομής των Windows.
 3. Ανοίξτε το `SchoolScheduleAI.exe`.
 
 Η εφαρμογή δεν έχει ακόμη ψηφιακή υπογραφή. Την πρώτη φορά τα Windows μπορεί να δείξουν την προειδοποίηση «Τα Windows προστάτευσαν τον υπολογιστή σας». Επιλέξτε **Περισσότερες πληροφορίες** και μετά **Εκτέλεση οπωσδήποτε**.
@@ -177,9 +182,12 @@ cd native-windows
 - **Constraints and preferences for every teacher, with no limit.** The app sets no limit on the number of teachers, classes or rules.
 - **Duty rosters, automatic and fair.** It allocates supervision duties from the timetable so that the load is balanced.
 - **Emergency timetable** for a day when teachers are absent.
+- **For Gymnasio and daytime General Lyceum (GEL).** You choose the school type and the app loads the subjects and weekly hours of each grade.
 - **Everything on your own computer.** The timetable is computed locally.
 
-> **It has been tested only in Greek lower secondary schools (Gymnasio).** It has not been tested in upper secondary schools (Lykeio) or other school types.
+> **New in version 1.2.1: support for the daytime General Lyceum (GEL).** See the [2026–2027 GEL guide (in Greek)](native-windows/docs/05-user-guides/gel.md).
+>
+> **What has been tested:** Gymnasio with data from a real school. GEL with a synthetic school covering all three grades, not yet in a real Lyceum. Evening GEL and vocational schools (EPAL) are not supported.
 
 This repository contains the **Windows version**. A macOS version also exists and will be published later. The app's interface is in Greek.
 
@@ -222,6 +230,8 @@ Supported rules include:
 - a lesson in a specific room, laboratories, room availability
 - lesson order, class groups and rotations, a common end time for the school
 
+In a GEL, groups for orientation subjects, foreign languages and Religious Education or Ethics can include pupils from different classes.
+
 When the rules cannot all be satisfied together, the app explains which rule is blocking a solution.
 
 ### Duty rosters
@@ -256,7 +266,7 @@ The timetable is computed with Google OR-Tools.
 ### Installation
 
 1. Download the ZIP file from the repository's **Releases** page.
-2. Extract it into a folder of its own.
+2. Extract it into a folder of its own with a short path, such as `C:\SchoolAI`, so that the Windows path length limit is not exceeded.
 3. Open `SchoolScheduleAI.exe`.
 
 The app is not code-signed yet. The first time, Windows may show the "Windows protected your PC" warning. Choose **More info** and then **Run anyway**.

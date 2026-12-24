@@ -374,6 +374,24 @@ def resolve_subject_for_import(value: object, subjects: Iterable[object], teache
     }
     normalized_candidates.discard("")
 
+    if "GLOS_GEL" in subject_by_id and "MOD_LANG_GYM" not in subject_by_id:
+        # Unqualified "Ιστορία" and "Μαθηματικά" retain their catalogue names.
+        # A direction suffix explicitly selects the parallel course.
+        aliases = {
+            "ANC_GEL": ("Αρχαία Ελληνικά", "Αρχαία"),
+            "GLOS_GEL": ("Νέα Ελληνικά", "Νεοελληνική Γλώσσα", "Νεοελ Γλώσσα"),
+            "HIST_GEL": ("Ιστορία",), "MATH_GEL": ("Μαθηματικά",),
+            "PHYS_GEL": ("Φυσική",), "BIO_GEL": ("Βιολογία",), "CHEM_GEL": ("Χημεία",),
+            "ITB_GEL": ("Εισαγωγή στις Αρχές της Επιστήμης των Υπολογιστών",),
+        }
+        for sid, names in aliases.items():
+            for name in names:
+                for suffix in ("ΓΠ", "Γενικής Παιδείας", "Προσανατολισμού", "ΟΠ", "Κατεύθυνσης", ""):
+                    if normalize_match_text(name + suffix) in normalized_candidates:
+                        target = "OP_" + sid if suffix in ("Προσανατολισμού", "ΟΠ", "Κατεύθυνσης") else sid
+                        if target in subject_by_id:
+                            return subject_by_id[target]
+
     for group in SUBJECT_ALIAS_GROUPS:
         alias_variants = {
             normalize_match_text(alias)

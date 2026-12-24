@@ -2,6 +2,7 @@
 
 - The Windows x64 build runs on Windows 11 ARM64 under Parallels. The backend suite has 1002 passing tests and 2 skips; UI checks cover the flows listed in `../06-qa/qa-results.md`, not every possible data combination.
 - Appearance follows the same navigation, content structure, palette and translucent design, with Windows fonts and window controls. The running macOS and Windows screens were visually compared and corresponding controls corrected. Exact pixel/material rendering at every scale is not claimed.
+- School types: Gymnasio and daytime General Lyceum (GEL, 2026-2027 curriculum). GEL support was verified with a synthetic school, not yet with a real Lyceum. Evening GEL and EPAL use different curricula and are not supported. The app checks assignments against the recorded specialty; the school confirms qualifications and service priority. See [the GEL guide](../05-user-guides/gel.md).
 - The package configuration is Windows x64. ARM Windows requires x64 emulation; this is not an ARM-native release.
 - Windows transparency, high contrast and speech behavior depend on OS configuration. Dictation needs a supported recognizer or Windows voice typing.
 - AI, photo/website analysis and Telegram need their respective existing account/network access. The app does not create an Auth0 integration or require an OpenAI API key.

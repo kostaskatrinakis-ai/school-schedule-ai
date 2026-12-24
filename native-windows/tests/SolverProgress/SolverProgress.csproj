@@ -15,6 +15,7 @@
     <Compile Include="../../src/SchoolScheduleAI/Services/PythonEngine.cs" Link="PythonEngine.cs" />
     <Compile Include="../../src/SchoolScheduleAI/Services/EngineResponse.cs" Link="EngineResponse.cs" />
     <Compile Include="../../src/SchoolScheduleAI/Services/AppPaths.cs" Link="AppPaths.cs" />
+    <Compile Include="../../src/SchoolScheduleAI/Services/SchoolProfiles.cs" Link="SchoolProfiles.cs" />
     <Compile Include="../../src/SchoolScheduleAI/Services/Diagnostics.cs" Link="Diagnostics.cs" />
     <Compile Include="../../src/SchoolScheduleAI/Views/Controls/SolverProgressDialog.cs" Link="SolverProgressDialog.cs" />
     <Compile Include="../../src/SchoolScheduleAI/WindowSizing.cs" Link="WindowSizing.cs" />

@@ -9,8 +9,9 @@ from openpyxl.styles import Font, PatternFill
 from openpyxl.utils import get_column_letter
 
 from src.services.period_times import compact_period_label
+from src.services.gel_exports import gel_group_targets
 from src.services.schedule_entry_editor import map_assignment_sections_for_view
-from src.services.schedule_excel_labels import slot_text
+from src.services.schedule_excel_labels import short_subject, slot_text, teacher_initials
 from src.services.external_schedule_display import external_teacher_slots, external_slot_text
 from src.services.schedule_excel_navigation import build_home
 from src.split_language_logic import get_split_language_code
@@ -18,7 +19,7 @@ from src.utils import is_foreign_language_section
 from src.services.staffing_deficits import staffing_deficits
 from src.services.subject_colors import workbook_legend, workbook_subject_cell
 from src.services.schedule_excel_style import (
-    day_break, finish, frame, text_cell, unique_sheet,
+    day_break, finish, frame, internal_link, text_cell, unique_sheet,
 )
 from src.utils import filter_general_sections
 
@@ -36,6 +37,7 @@ def _base_name(section):
 def _maps(data, schedule, actual_participants=False):
     sections = filter_general_sections(data.sections) or list(data.sections)
     visible = {s.id for s in sections}
+    group_targets = gel_group_targets(data)
     bysection = {s.id: s for s in data.sections}
     teachers = {t.id: t.name for t in data.teachers}
     subjects = {s.id: s.name for s in data.subjects}
@@ -52,7 +54,7 @@ def _maps(data, schedule, actual_participants=False):
         subject = subjects.get(req.subject_id, "Μάθημα που λείπει")
         section_label = (section.name if section else "") or "Τμήμα που λείπει"
         if section and section.is_teaching_group:
-            if section.rotation is None and len(section.group_subject_ids or []) == 1:
+            if section.id not in group_targets and section.rotation is None and len(section.group_subject_ids or []) == 1:
                 members = [_base_name(bysection[sid]) if sid in bysection else "Τμήμα που λείπει"
                            for sid in section.member_section_ids]
                 section_label = f"{'+'.join(members)} ({subject})"
@@ -67,11 +69,11 @@ def _maps(data, schedule, actual_participants=False):
             from src.services.pupil_membership import number_label
             counts = ", ".join(f"{bysection[sid].name if sid in bysection else "Τμήμα που λείπει"}: {count} μαθητές" +
                 (" [" + number_label(section.member_student_numbers[sid]) + "]" if sid in section.member_student_numbers else "")
-                for sid, count in section.member_student_counts.items())
+                for sid, count in section.member_student_counts.items() if count or section.id not in group_targets)
             if counts:
                 section_label += " · " + counts
                 lesson_label += " · " + counts
-        mapped = map_assignment_sections_for_view(data, req.section_id, visible)
+        mapped = group_targets.get(req.section_id) or map_assignment_sections_for_view(data, req.section_id, visible)
         for entry in assignment.entries:
             day, period = entry.slot.day.value, int(entry.slot.period)
             if day not in days or not 1 <= period <= data.schedule_frame.periods_per_day:
@@ -83,6 +85,8 @@ def _maps(data, schedule, actual_participants=False):
             lesson = {"section": section_label, "subject": subject, "subject_id": req.subject_id,
                       "lesson": lesson_label, "teachers": names,
                       "room": rooms.get(room_id, "Αίθουσα που λείπει" if room_id else "")}
+            if req.section_id in group_targets:
+                lesson["gel_group"] = True
             for tid in ids:
                 teacher_slots[tid, day, period].append(lesson)
             for sid in mapped:
@@ -92,8 +96,23 @@ def _maps(data, schedule, actual_participants=False):
     return sections, days, teacher_slots, section_slots
 
 
+def _display_text(lessons, mode, compact):
+    # A GEL class can have two distinct Maths groups in the same period.
+    # Keep the group name and teacher on the same card even in compact mode.
+    if lessons and all(lesson.get("gel_group") for lesson in lessons):
+        lines = []
+        for item in lessons:
+            group = item["section"]
+            course = short_subject(item["subject"]) if compact or mode == "report" else item["subject"]
+            teacher = teacher_initials(item["teachers"]) if compact else item["teachers"]
+            lines.append(f"{group}\n{course}" if mode in ("teacher", "report") else
+                         f"{group} · {course}\n{teacher}")
+        return "\n\n".join(lines)
+    return slot_text(lessons, mode, compact)
+
+
 def _slot(sheet, row, column, lessons, mode, compact=False):
-    cell = text_cell(sheet, row, column, slot_text(lessons, mode, compact), left=mode != "report")
+    cell = text_cell(sheet, row, column, _display_text(lessons, mode, compact), left=mode != "report")
     if lessons:
         details = [external_slot_text(lesson) if lesson.get("external_kind") else
                    f"{lesson['section']} · {lesson['subject']}\n{lesson['teachers']}\nΑίθουσα: {lesson['room'] or '—'}"
@@ -152,7 +171,7 @@ def _teacher_report(book, data, days, slots):
             for period in range(1, periods+1):
                 cell = _slot(sheet, row, 2+dayindex*periods+period-1,
                              slots[teacher.id, day, period], "report")
-                if any(item.get("external_kind") for item in slots[teacher.id, day, period]):
+                if any(item.get("external_kind") or item.get("gel_group") for item in slots[teacher.id, day, period]):
                     lines = sum(max(1, (len(line)+10)//11) for line in str(cell.value).splitlines())
                     sheet.row_dimensions[row].height = min(409, max(sheet.row_dimensions[row].height, lines*12+8))
     finish(sheet, columns, 5+len(data.teachers))
@@ -176,8 +195,14 @@ def _overview(book, data, sections, days, slots, label, compact=False):
             maxlines = 2
             for column, section in enumerate(sections, 3):
                 cell = _slot(sheet, row, column, slots[section.id, day, period], "section", compact)
-                maxlines = max(maxlines, len(str(cell.value).splitlines()))
-            sheet.row_dimensions[row].height = max(36 if compact else 54, maxlines*15)
+                lines = str(cell.value).splitlines()
+                if any(item.get("gel_group") for item in slots[section.id, day, period]):
+                    width = 14 if compact else 20
+                    maxlines = max(maxlines, sum(max(1, (len(line)+width-1)//width) for line in lines))
+                else:
+                    maxlines = max(maxlines, len(lines))
+            height = max(36 if compact else 54, maxlines*15)
+            sheet.row_dimensions[row].height = min(409, height) if data.school_type == "gel" else height
             row += 1
         sheet.merge_cells(start_row=first, start_column=1, end_row=row-1, end_column=1)
     finish(sheet, columns, row-1)
@@ -186,6 +211,8 @@ def _overview(book, data, sections, days, slots, label, compact=False):
 
 def _individual(book, data, days, slots, entity, mode, compact=False):
     prefix = "Κ " if mode == "teacher" else "Τ "
+    if mode == "section" and data.school_type == "gel" and entity.is_teaching_group:
+        prefix = "Ο "
     sheet = unique_sheet(book, ("Σ " if compact else "")+prefix+entity.name)
     frame(sheet, entity.name + (" · Συνοπτική" if compact else " · Αναλυτική"), len(days)+1)
     if mode == "teacher" and any(row.teacher_id == entity.id for row in data.external_teaching):
@@ -202,11 +229,30 @@ def _individual(book, data, days, slots, entity, mode, compact=False):
         for column, day in enumerate(days, 2):
             cell = _slot(sheet, row, column, slots[entity.id, day, period], mode, compact)
             maxlines = max(maxlines, sum(max(1, (len(line)+20)//21) for line in str(cell.value).splitlines()))
-        sheet.row_dimensions[row].height = max(44 if compact else 66, maxlines*16)
+        height = max(44 if compact else 66, maxlines*16)
+        sheet.row_dimensions[row].height = min(409, height) if data.school_type == "gel" else height
     sheet.page_setup.paperSize = sheet.PAPERSIZE_A4
     sheet.page_setup.fitToHeight = 1
     finish(sheet, len(days)+1, data.schedule_frame.periods_per_day+4)
     return sheet
+
+
+def _group_views(book, data, days, slots):
+    groups = [s for s in data.sections if s.is_teaching_group]
+    if not groups:
+        return
+    home = book["Προβολές"]
+    header = home.max_row + 3
+    internal_link(home, 7, 4, "Ανά Ομάδα ΓΕΛ", home.title, f"A{header}")
+    for column, label in enumerate(("Ανά Ομάδα ΓΕΛ", "Αναλυτική", "Συνοπτική"), 1):
+        text_cell(home, header, column, label, header=True, left=column == 1)
+    for row, group in enumerate(groups, header + 1):
+        detailed = _individual(book, data, days, slots, group, "section")
+        compact = _individual(book, data, days, slots, group, "section", True)
+        internal_link(home, row, 1, group.name, detailed.title)
+        internal_link(home, row, 2, "Αναλυτική", detailed.title)
+        internal_link(home, row, 3, "Συνοπτική", compact.title)
+        home.row_dimensions[row].height = 36
 
 
 def export_schedule_views(data, schedule, *, actual_participants=False, include_staffing_notes=True, overview_title="Συνολικό Εβδομάδας"):
@@ -241,6 +287,8 @@ def export_schedule_views(data, schedule, *, actual_participants=False, include_
             notes.row_dimensions[row].height = 45
         finish(notes, 4, len(deficits)+4)
     build_home(book, data, report, week, section_sheets, teacher_sheets, day_sheets, notes)
+    if data.school_type == "gel":
+        _group_views(book, data, days, section_slots)
     workbook_legend(book["Προβολές"], data.subjects)
     book.active = 0
     output = BytesIO()

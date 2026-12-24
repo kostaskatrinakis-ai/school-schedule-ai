@@ -46,9 +46,8 @@ public sealed partial class EmergencyPage : WorkspacePage
             NativeLayout.Segments(days.Select(d => (d.Id,d.Name)).ToArray(),(_day.SelectedItem as EntityChoice)?.Id??"Monday",id=>_day.SelectedItem=days.First(d=>d.Id==id)),
             Field("Απουσίες εκπαιδευτικών", TeacherAbsences()),
             Field("Απόντα τμήματα (π.χ. εκδρομή)",new StackPanel{Spacing=8,Children={Ui.Secondary("Μπορούν να επιλεγούν μαζί με απόντες εκπαιδευτικούς. Στις μικτές ομάδες διατηρούνται τα μαθήματα των παρόντων μαθητών."),Selection("sections",_sections)}}),
-            NativeLayout.Segments(new[]{1,2,4,8}.Select(n=>(n.ToString(),n.ToString())).ToArray(),_workers.ToString(),n=>_workers=int.Parse(n)),
+            EmergencySolverControls(),
             Field("Κοινό χρονικό όριο",_budget),
-            Ui.Secondary("Οι workers συνεργάζονται στην ίδια αναζήτηση CP-SAT. Το χρονικό όριο μοιράζεται σε όλα τα στάδια βελτιστοποίησης."),
             new Expander{Header="Μη διαθέσιμες αίθουσες (προαιρετικό)",Content=Selection("rooms",_rooms),IsVisible=ScheduleData.Choices(School,"rooms").Any()},_note,
             NativeLayout.Row(_generate,Action("Καθαρισμός επιλογών",async()=>{_teachers.Clear();_teacherPeriods.Clear();_sections.Clear();_rooms.Clear();_note.Text="";await ReloadAsync();})),
             Ui.Secondary("Ανακατανέμονται τα υπάρχοντα μαθήματα της επιλεγμένης ημέρας. Στην ωριαία απουσία διατηρούνται οι ώρες του εκπαιδευτικού και αναζητούνται διαθέσιμες θέσεις. Αν δεν υπάρχει εφικτή λύση, εμφανίζεται εξήγηση. Το έκτακτο αποθηκεύεται ξεχωριστά μετά την αποδοχή.") } };
@@ -68,8 +67,22 @@ public sealed partial class EmergencyPage : WorkspacePage
     private async Task Generate()
     {
         if (_day.SelectedItem is not EntityChoice day) return;
+        await Retain(await Command("generate-emergency-schedule-candidate", EmergencyRequest(day)));
+    }
+    private JsonObject EmergencyRequest(EntityChoice day)
+    {
         var sourcePlan = _editing ?? _candidate?["emergency_plan"] as JsonObject;
-        await Retain(await Command("generate-emergency-schedule-candidate", new() { ["day"] = day.Id, ["absent_teacher_ids"] = Ids(_teachers), ["absent_teacher_periods"] = PeriodAbsencePayload(), ["allow_day_extension"] = _allowDayExtension, ["target_date"] = ScheduleData.S(sourcePlan, "day") == day.Id ? sourcePlan?["target_date"]?.DeepClone() : null, ["absent_section_ids"] = Ids(_sections), ["unavailable_room_ids"] = Ids(_rooms), ["solver_workers"] = _workers, ["time_budget_seconds"] = (double)EmergencyBudgetSeconds, ["note"] = _note.Text ?? "" }));
+        var request = new JsonObject
+        {
+            ["day"] = day.Id, ["absent_teacher_ids"] = Ids(_teachers),
+            ["absent_teacher_periods"] = PeriodAbsencePayload(), ["allow_day_extension"] = _allowDayExtension,
+            ["target_date"] = ScheduleData.S(sourcePlan, "day") == day.Id ? sourcePlan?["target_date"]?.DeepClone() : null,
+            ["absent_section_ids"] = Ids(_sections), ["unavailable_room_ids"] = Ids(_rooms),
+            ["solver_workers"] = _emergencyEngine == "fet" ? 1 : _workers,
+            ["time_budget_seconds"] = (double)EmergencyBudgetSeconds, ["note"] = _note.Text ?? ""
+        };
+        if (_emergencyEngine is not null) request["solver_engine"] = _emergencyEngine;
+        return request;
     }
     private async Task Retain(JsonObject result)
     {

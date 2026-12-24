@@ -8,6 +8,7 @@ from typing import Any
 from xml.sax.saxutils import escape
 
 from src.state_manager import StateManager
+from src.services.gel_exports import gel_group_targets
 from src.services.subject_colors import hex_color, subject_style
 
 DAYS = dict(zip(
@@ -48,11 +49,14 @@ def export_schedule_pdf(payload: dict[str, Any]) -> dict[str, Any]:
     names = {key: {item.id: item.name for item in items} for key, items in collections.items()}
     sections = {item.id: item for item in data.sections}
     entries = data.base_schedule.entries()
+    projections = gel_group_targets(data) if scope == "section" else {}
 
     def belongs(entry, identifier):
         if scope == "teacher":
             return identifier in {entry.teacher_id, entry.co_teacher_id}
         if scope == "section":
+            if entry.section_id in projections:
+                return identifier in projections[entry.section_id]
             group = sections.get(entry.section_id)
             return identifier == entry.section_id or bool(group and identifier in group.member_section_ids)
         return getattr(entry, scope + "_id") == identifier

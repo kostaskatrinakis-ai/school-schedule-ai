@@ -179,3 +179,12 @@ Removed the separate source-rules card, renamed the saved-rules card to «Περ
 At the availability implementation checkpoint, 21 focused Python tests passed and the 14 actual Avalonia control checks passed both on the macOS host and inside Windows. A self-contained win-x64 Release build completed inside Windows and was installed. These control checks used isolated test data.
 
 Final launch verification was delayed by a Parallels critical-error dialog and a stale per-user runtime importing Unix-only fcntl. After launching the updated installed package, its runtime synchronized to the Windows-aware msvcrt implementation and the application loaded the real school (24 teachers, 27 sections/groups), verified visually on 18 October. Concurrent later build/UI work was visible during the final check, so the earlier control-test checkpoint does not certify every later interaction change. No test restriction was saved into the real school during this task's live checks.
+
+
+## 1.2.1 — Daytime GEL support, FET groups and emergency solver — 2026-12-25
+
+- The published ZIP contains the application files of the build tested on 2026-12-20. `LICENSE` and `THIRD-PARTY-NOTICES.md` were added and the `.pdb` file was removed; the other 12,529 files are identical. All 262 engine files and all 141 C# source files match the committed source.
+- Engine suite on macOS with the Windows source: **1,889 passed, 1 skipped**. The skipped case is the opt-in live Codex account test. The 22 FET cases ran against FET 7.11.0.
+- Windows 11, synthetic GEL school (168 pupils, 7 sections, 16 groups, 20 teachers), run on 2026-12-20: OR-Tools and FET 7.14.0 each placed 242/242 hours with 0 mandatory violations, covered 25/25 duty posts and completed 11/11 emergency scenarios.
+- The published ZIP was unpacked on Windows 11 and started with an empty data folder. Selecting GEL loaded and saved the 28 GEL subjects.
+- Not verified: a real Lyceum, evening GEL and EPAL.

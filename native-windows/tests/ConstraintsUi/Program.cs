@@ -12,10 +12,28 @@ using SchoolScheduleAI.Views.Pages;
 AppBuilder.Configure<Application>().UseHeadless(new AvaloniaHeadlessPlatformOptions()).SetupWithoutStarting();
 var checks = 0;
 void Check(bool value, string message) { if (!value) throw new Exception(message); checks++; }
+if (args.Contains("--gel-runtime"))
+{
+    GelRuntimeChecks.Run(Check);
+    Console.WriteLine($"PASS: {checks} GEL headless UI and Python runtime integration checks.");
+    return;
+}
+if (args.Contains("--gel"))
+{
+    GelChecks.Run(Check);
+    Console.WriteLine($"PASS: {checks} GEL school type, curriculum, profile, groups and assignment checks.");
+    return;
+}
 if (args.Contains("--fet"))
 {
     FetWorkflowChecks.Run(Check);
     Console.WriteLine($"PASS: {checks} FET preview, import, comparison and acceptance checks.");
+    return;
+}
+if (args.Contains("--emergency-solver"))
+{
+    EmergencySolverChecks.Run(Check);
+    Console.WriteLine($"PASS: {checks} emergency solver, duty and mixed section checks.");
     return;
 }
 if (args.Contains("--display-names"))
@@ -38,6 +56,8 @@ if (args.Contains("--daily-hours"))
 }
 TeacherDailyHoursChecks.Run(Check);
 LessonSequenceChecks.Run(Check);
+GelChecks.Run(Check);
+EmergencySolverChecks.Run(Check);
 // Never attach the page: no runtime, file IO, services or save handlers are invoked.
 var page = new DataCollectionPage(null!, "Περιορισμοί", "constraints", "", []);
 var school = JsonNode.Parse("""

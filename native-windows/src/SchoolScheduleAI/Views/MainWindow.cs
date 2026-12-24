@@ -41,6 +41,19 @@ public sealed partial class MainWindow : Window
         services.NavigationHandler = NavigateAsync;
         services.Dialogs.Owner = this;
         Title = "School Schedule AI";
+        if (SchoolProfiles.Current != SchoolProfiles.Main)
+            Title += " · " + SchoolProfiles.Title(SchoolProfiles.Current);
+        if (OperatingSystem.IsWindows())
+        {
+            var signal = new EventWaitHandle(false, EventResetMode.AutoReset, SchoolProfiles.MutexName + ".Activate");
+            var registration = ThreadPool.RegisterWaitForSingleObject(signal, (_, _) => Dispatcher.UIThread.Post(() =>
+            {
+                if (_lifetime.IsCancellationRequested) return;
+                if (WindowState == WindowState.Minimized) WindowState = WindowState.Normal;
+                Activate();
+            }), null, Timeout.Infinite, false);
+            Closed += (_, _) => { registration.Unregister(null); signal.Dispose(); };
+        }
         var screen = Screens.Primary;
         var availableWidth = screen is null ? 1320 : screen.WorkingArea.Width / screen.Scaling - 32;
         var availableHeight = screen is null ? 860 : screen.WorkingArea.Height / screen.Scaling - 40;
@@ -177,6 +190,8 @@ public sealed partial class MainWindow : Window
             _schoolName.Text = string.IsNullOrWhiteSpace(school["school_name"]?.ToString()) ? "School Schedule AI" : school["school_name"]!.ToString();
             var teachers = school["teachers"]?.AsArray().Count ?? 0;
             var sections = school["sections"]?.AsArray().Count ?? 0;
+            if (school["school_type"]?.ToString() == "gel")
+                sections = ViewModels.Pages.ScheduleData.Objects(school["sections"]).Count(row => !ViewModels.Pages.ScheduleData.B(row, "is_teaching_group"));
             _counts.Text = $"{teachers} καθηγητές · {sections} τμήματα";
             _teacherCount.Text = $"Καθηγητές:  {teachers}";
             _sectionCount.Text = $"Τμήματα:  {sections}";

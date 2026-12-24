@@ -1,5 +1,6 @@
 """Independent registered-rule checks over actual emergency weekly entries."""
 from collections import defaultdict
+from src.services.display_names import name as display_name
 from src.services.editable_schedule_rules import active_constraints, adjacency_matches, leadership_ids, target_days
 from src.services.emergency_occurrences import participants
 from src.solvers.common import blocked_slots_for_constraint, is_slot_availability_constraint
@@ -26,8 +27,9 @@ DAY_NAMES = dict(zip(["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"], [
 
 
 def rule_label(data, rule):
-    names = {row.id: row.name for rows in [data.teachers, data.sections, data.subjects, data.rooms] for row in rows}
-    targets = [names.get(getattr(rule, key, None), "") for key in ["teacher_id", "subject_id", "section_id", "room_id"]]
+    targets = [display_name(data, collection, getattr(rule, field, None))
+               for field, collection in (("teacher_id", "teachers"), ("subject_id", "subjects"),
+                                         ("section_id", "sections"), ("room_id", "rooms"))]
     value = " · ".join([RULE_TITLES.get(rule.constraint_type.value, rule.constraint_type.value)] + [name for name in targets if name])
     from src.services.report_rule_evidence import rule_detail
     value += ' · ID ' + rule.id + ' · ' + rule_detail(rule)

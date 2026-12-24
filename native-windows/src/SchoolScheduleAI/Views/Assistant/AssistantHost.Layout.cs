@@ -76,7 +76,10 @@ public sealed partial class AssistantHost
     {
         var school = await _services.Store.LoadAsync(); _context.Children.Clear();
         _context.Children.Add(new TextBlock { Text = ScheduleData.S(school, "school_name"), FontWeight = FontWeight.SemiBold });
-        _context.Children.Add(Ui.Secondary($"{ScheduleData.Objects(school["teachers"]).Count()} καθηγητές · {ScheduleData.Objects(school["sections"]).Count()} τμήματα · {ScheduleData.Objects(school["teaching_requirements"]).Count()} αναθέσεις"));
+        var sections = ScheduleData.Objects(school["sections"]).ToArray();
+        var groups = sections.Count(s => ScheduleData.B(s, "is_teaching_group"));
+        var structure = ScheduleData.IsGel(school) ? $"{sections.Length - groups} τμήματα · {groups} ομάδες ΓΕΛ" : $"{sections.Length} τμήματα";
+        _context.Children.Add(Ui.Secondary($"{ScheduleData.Objects(school["teachers"]).Count()} καθηγητές · {structure} · {ScheduleData.Objects(school["teaching_requirements"]).Count()} αναθέσεις"));
         var report = await _services.Engine.ControlAsync("validation-report"); var issues = ScheduleData.Objects(report["issues"] ?? report["validation"]?["issues"]).ToArray();
         var errors = issues.Count(i => ScheduleData.S(i, "severity") == "error"); var warnings = issues.Count(i => ScheduleData.S(i, "severity") == "warning");
         _validationNotice.Foreground = new SolidColorBrush(Color.Parse("#B87815"));

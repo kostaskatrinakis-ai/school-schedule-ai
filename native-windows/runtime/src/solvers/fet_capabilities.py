@@ -24,6 +24,9 @@ class ExportRules:
         self.workdays = {}
         self.mandatory = set()
         self.spread = set()
+        self.student_sets = {}
+        self.pupil_routes = None
+        self.gym = None
         self.issues = []
         self.available = {}
         self.targets = dict(teacher={t.id for t in data.teachers}, room={x.id for x in data.rooms},
@@ -52,6 +55,13 @@ class ExportRules:
             if data.solver_rules.enforce_max_continuous:
                 self.limit(tid, "MaxHoursContinuously", min(self.n, data.solver_rules.max_continuous_hours))
         try:
+            if data.school_type == "gel":
+                from src.solvers.fet_gel import compile_gel
+                compile_gel(data, self)
+            elif data.school_type == "gymnasium" and any(s.is_teaching_group for s in data.sections):
+                from src.solvers.fet_gym import GymGroups
+                self.gym = GymGroups(data, self)
+            daily_spread = set()
             plans = distribution_plans(data)
             for c in enabled:
                 if c.is_hard and c.constraint_type.value == "subject_spread" and c.scope.value == "subject":
@@ -59,8 +69,15 @@ class ExportRules:
             for plan in plans:
                 if all(cap == 1 for cap in plan["daily_caps"].values()):
                     self.spread.add((tuple(plan["requirement_ids"]), 1))
+                elif (data.school_type == "gel"
+                      and plan["weekly_hours"] == len(self.days) + 1 and plan["minimum_days"] == len(self.days)
+                      and all(cap == 2 for cap in plan["daily_caps"].values()) and not plan["block_rule_ids"]):
+                    daily_spread.add(tuple(plan["requirement_ids"]))
                 elif not (len(plan["requirement_ids"]) == 1 and plan["weekly_hours"] == 2 and plan["block_rule_ids"]):
                     self.issues.append(f"{plan['label']}: η κατανομή με επαναλήψεις και ελάχιστες ημέρες δεν έχει πιστή μετάφραση FET.")
+            if daily_spread:
+                from src.solvers.fet_gel import apply_daily_spread
+                apply_daily_spread(self, daily_spread)
         except ValueError as exc:
             self.issues.extend(str(exc).splitlines())
         for c in enabled:
@@ -68,6 +85,19 @@ class ExportRules:
                 self.translate(data, c)
             except ValueError as exc:
                 self.issues.append(f"{c.id}: {exc}")
+        # A teaching group's unavailable time blocks that group's lessons only.
+        # Blocking its FET pupils would also prevent their base-class lessons.
+        if self.gym:
+            try:
+                self.gym.finish(data, self, enabled)
+            except ValueError as exc:
+                self.issues.extend(str(exc).splitlines())
+        if self.student_sets:
+            for section in data.sections:
+                if section.is_teaching_group:
+                    cells = self.blocked.pop(("section", section.id), None)
+                    if cells:
+                        self.select({r.id for r in self.rows.values() if r.section_id == section.id}, cells, 0)
         for (scope, key), blocked in self.blocked.items():
             if scope == "subject" and blocked == self.grid and any(r.subject_id == key for r in self.rows.values()):
                 self.issues.append(f"{key}: το μάθημα δεν διαθέτει καμία επιτρεπτή ώρα.")
@@ -191,15 +221,20 @@ class ExportRules:
         days = {d for d, _ in selected}
         if end > self.n or required > len(days):
             raise ValueError("Το όριο αποχώρησης του σχολείου υπερβαίνει τις διαθέσιμες ώρες ή ημέρες.")
-        guaranteed = set().union(*(self.workdays[tid] for tid in self.mandatory))
+        guaranteed = {d for tid in self.mandatory for d in self.workdays[tid]
+                      if not self.gym or not self.gym.external.get((tid, self.days[d]), {}).get("teaching")}
         if c.min_daily_periods:
             if c.day:
                 raise ValueError("Το ελάχιστο ωράριο μαθητών δεν μεταφέρεται για μεμονωμένη ημέρα αποχώρησης.")
-            for sid in sorted(self.targets["section"]):
-                ids = {r.id for r in self.rows.values() if r.section_id == sid}
+            routes = self.pupil_routes
+            if routes is None:
+                routes = [{r.id for r in self.rows.values() if r.section_id == sid}
+                          for sid in sorted(self.targets["section"])]
+            for ids in routes:
                 for di in days:
                     self.select(ids, {(d, p) for d, p in selected if d == di}, c.min_daily_periods, mode="min")
-            guaranteed.update(days)
+            if routes:
+                guaranteed.update(days)
         all_ids = self.rows.keys()
         if required == len(days):
             for di in days - guaranteed:
@@ -251,6 +286,9 @@ class ExportRules:
             self.pairs.add(((req.id, 0), (req.id, 1), False, ""))
         elif kind == "teacher_start_period":
             first = c.period or 1
+            if self.gym and tid not in self.mandatory and first == 1 and not c.day:
+                self.gym.starts.add(tid)
+                return
             if first > n or (tid not in self.mandatory and first < n):
                 raise ValueError("Ακριβής ώρα έναρξης απαιτεί υποχρεωτική παρουσία στις αντίστοιχες ημέρες.")
             blocked.update((d, p) for d, p in selected if p < first - 1)
@@ -336,12 +374,12 @@ def fet_capabilities(data,executable=None,probe=True,replanning_request=None, *,
                 "quality_note": "Το αρχικό XML διαβιβάζεται αυτούσιο στο τοπικό FET."}
     if source_only(data):
         unsupported.append("Το σχολείο άλλαξε. Για να μη χαθούν οι ειδικοί κανόνες, προσαρμόστε το πρωτότυπο στο FET και εισαγάγετέ το εκ νέου.")
-    if data.external_teaching or data.teacher_workload_targets or data.teacher_travel:
+    plan = compiled or ExportRules(data)
+    if (data.external_teaching and not plan.gym) or data.teacher_workload_targets or data.teacher_travel:
         unsupported.append("Διδασκαλία σε άλλα σχολεία, μετακίνηση και συνολικό ημερήσιο ωράριο απαιτούν τη μηχανή OR-Tools.")
     if replanning_request is not None:unsupported.append('Έκτακτη αναπροσαρμογή / κλειδωμένες χειροκίνητες κινήσεις δεν υποστηρίζονται ακόμη από FET.')
-    if any(s.is_teaching_group or s.member_section_ids or s.rotation for s in data.sections):
+    if data.school_type != "gel" and not plan.gym and any(s.is_teaching_group or s.member_section_ids or s.rotation for s in data.sections):
         unsupported.append('Υποομάδες, συνθέσεις και rotations: απαιτείται αντιστοίχιση ατομικών συνόλων μαθητών· δεν μεταφράζονται ακόμη.')
-    plan = compiled or ExportRules(data)
     unsupported.extend(plan.issues)
     rules=data.solver_rules
     if rules.optimize_gap_fairness:
@@ -353,5 +391,11 @@ def fet_capabilities(data,executable=None,probe=True,replanning_request=None, *,
     binary=probe_fet(executable if executable is not None else getattr(rules,'fet_executable',None)) if probe else {'available':None}
     return {'engine':'fet','binary':binary,'supported':not unsupported and (binary['available'] is True if probe else True),
             'unsupported':list(dict.fromkeys(unsupported)),
-            'translated':['Πλήρης κάλυψη υπαρχουσών αναθέσεων','Συγκρούσεις καθηγητή/συνδιδασκαλίας/βασικού τμήματος/αίθουσας','Συμβατές διαθέσιμες αίθουσες','Υποχρεωτικά ρεπό και μη διαθέσιμες ώρες καθηγητή','Μέγιστες συνεχόμενες ώρες','Απαγόρευση πρώτης ή τελευταίας ώρας','Διαθεσιμότητα τμημάτων, αιθουσών και μαθημάτων','Ημερήσια όρια ωρών και όρια κενών','Χρονικά διαστήματα και ελάχιστες ημέρες όπου αντιστοιχούν ακριβώς','Συγκεκριμένη δίωρη συνεχόμενη ανάθεση','Υποχρεωτική παρουσία διαθέσιμων ημερών','Κατανομή όλων των μαθημάτων χωρίς ημερήσιες επαναλήψεις (όπου μεταφράζεται πιστά)','Μηδενικά εσωτερικά ή αρχικά μαθητικά κενά'],
-            'quality_note':'Οι στόχοι ποιότητας και η ισοκατανομή αξιολογούνται ανεξάρτητα μετά τη λύση· δεν μεταφέρονται αυτούσιοι στο FET.'}
+            'translated':['Πλήρης κάλυψη υπαρχουσών αναθέσεων','Συγκρούσεις καθηγητή/συνδιδασκαλίας/βασικού τμήματος/αίθουσας','Συμβατές διαθέσιμες αίθουσες','Υποχρεωτικά ρεπό και μη διαθέσιμες ώρες καθηγητή','Μέγιστες συνεχόμενες ώρες','Απαγόρευση πρώτης ή τελευταίας ώρας','Διαθεσιμότητα τμημάτων, αιθουσών και μαθημάτων','Ημερήσια όρια ωρών και όρια κενών','Χρονικά διαστήματα και ελάχιστες ημέρες όπου αντιστοιχούν ακριβώς','Συγκεκριμένη δίωρη συνεχόμενη ανάθεση','Υποχρεωτική παρουσία διαθέσιμων ημερών','Κατανομή όλων των μαθημάτων χωρίς ημερήσιες επαναλήψεις (όπου μεταφράζεται πιστά)','Μηδενικά εσωτερικά ή αρχικά μαθητικά κενά']
+                         + (['Ανώνυμες ομάδες μαθητών ΓΕΛ και συγχρονισμός παράλληλων μαθημάτων',
+                             'Κατανομή εξάωρων μαθημάτων σε πέντε ημέρες'] if data.school_type == "gel" else [])
+                         + (['Συγχρονισμός ομάδων και εναλλαγές Γυμνασίου'] if plan.gym else []),
+            'quality_note':'Οι στόχοι ποιότητας και η ισοκατανομή αξιολογούνται ανεξάρτητα μετά τη λύση· δεν μεταφέρονται αυτούσιοι στο FET.'
+                           + (' Οι υποομάδες SSA.time αποτυπώνουν κοινά ωράρια και πλήθη μαθητών. '
+                              'Δεν προσδιορίζουν ποιοι μαθητές συμμετέχουν σε κάθε συνδυασμό ομάδων.'
+                              if plan.gym and plan.gym.abstract else '')}

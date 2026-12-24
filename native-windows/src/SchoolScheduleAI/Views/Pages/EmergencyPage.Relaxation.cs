@@ -15,7 +15,7 @@ public sealed partial class EmergencyPage
         var checks = new List<CheckBox>();
         var body = new StackPanel { Spacing = 12 };
         body.Children.Add(Ui.Secondary(ScheduleData.S(proposal, "message")));
-        var retry = Action("Νέα προσπάθεια με τις εξαιρέσεις", async () =>
+        var retry = Action("Νέα προσπάθεια με τις εξαιρέσεις (Google OR-Tools)", async () =>
         {
             if (selected.Count == 0) return;
             var payload = JsonNode.Parse(ScheduleData.S(proposal, "retry_payload_json"))!.AsObject();

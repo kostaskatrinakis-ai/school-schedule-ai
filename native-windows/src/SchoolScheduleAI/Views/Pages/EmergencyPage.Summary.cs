@@ -16,12 +16,25 @@ public sealed partial class EmergencyPage
         var body = new StackPanel { Spacing = 12, Children = { Ui.Secondary("Ημέρα: " + DayLabel(S(plan, "day"))), details } };
         if (plan["supervision_gaps"] is JsonArray { Count: > 0 })
             body.Children.Add(EmergencySupervisionCard.Build(Objects(plan["supervision_gaps"])));
-        if (plan["solver_execution"] is JsonObject execution && I(execution, "cp_sat_calls") > 0)
+        if (UsesFet(plan))
+            body.Children.Add(Ui.Secondary($"FET · Εφικτό πρόγραμμα ({S(plan, "solver_status")}) · Δεν έχει αποδειχθεί ότι τα κενά είναι τα ελάχιστα δυνατά."));
+        else if (plan["solver_execution"] is JsonObject execution && I(execution, "cp_sat_calls") > 0)
             body.Children.Add(Ui.Secondary($"CP-SAT · {I(execution, "configured_workers", 1)} workers · {I(execution, "cp_sat_calls")} στάδια αναζήτησης · κοινό όριο {S(execution, "time_budget_seconds")} δευτ. · {S(plan, "solver_status")}"));
         if (plan["replanning_metrics"] is JsonObject metrics)
             body.Children.Add(NativeLayout.Stats(("Διατηρήθηκαν", S(metrics, "preserved_entries")), ("Άλλαξαν", S(metrics, "changed_entries")), ("Ακυρώθηκαν", S(metrics, "cancelled_entries")), ("Προστέθηκαν", S(metrics, "added_entries"))));
+        var dutyMessages = Objects(plan["validation"]?["duty_changes"]).Select(row => S(row, "message")).ToArray();
+        if (dutyMessages.Length > 0)
+        {
+            var shifts = new StackPanel { Spacing = 6 };
+            shifts.Children.Add(new TextBlock { Text = "Αλλαγές εφημεριών για τη συγκεκριμένη ημέρα",
+                FontWeight = Avalonia.Media.FontWeight.SemiBold, TextWrapping = Avalonia.Media.TextWrapping.Wrap });
+            foreach (var message in dutyMessages)
+                shifts.Children.Add(new TextBlock { Text = message, TextWrapping = Avalonia.Media.TextWrapping.Wrap });
+            body.Children.Add(shifts);
+        }
         if (plan["diagnostics"] is JsonArray diagnostics)
-            foreach (var line in diagnostics.Take(6)) body.Children.Add(Ui.Secondary(HumanEmergencyMessage(line?.ToString() ?? "")));
+            foreach (var line in diagnostics.Where(line => !dutyMessages.Contains(line?.ToString())).Take(6))
+                body.Children.Add(Ui.Secondary(HumanEmergencyMessage(line?.ToString() ?? "")));
         if (I(plan, "format_version", 1) < 2)
             body.Children.Add(Ui.Secondary("Παλαιότερο έκτακτο: δημιούργησε νέα πρόταση για έλεγχο όλων των κανόνων και της κάλυψης μαθητών."));
         var changes = new StackPanel { Spacing = 8 };

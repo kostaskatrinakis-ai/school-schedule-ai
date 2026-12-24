@@ -212,6 +212,11 @@ def occupancy_token_for_requirement(
         section_name_by_id=section_name_by_id,
     )
     if parallel_key:
+        # The two administrative parts of a GEL orientation form one
+        # occupancy window. Only the same pupils must follow the same path.
+        if (parallel_key.startswith("GROUP::GEL_orientation_") and parallel_key.endswith("_core")
+                and str(getattr(requirement, "subject_id", "")).endswith("_GEL")):
+            return parallel_key.removesuffix("_core") + "_main"
         return parallel_key
     return f"SECTION::{str(getattr(requirement, 'section_id', '') or '')}"
 
@@ -300,12 +305,12 @@ def effective_section_hours(
         )
         if base_id not in occupied_section_ids:
             continue
-        token = occupancy_token_for_requirement(
-            assignment,
-            sections_by_id,
-            section_name_by_id=section_name_by_id,
-        )
+        # Sum the 6h and 12h contributions separately even when their
+        # combined 18h window is used for simultaneous occupancy.
         raw_section_id = str(getattr(assignment, "section_id", "") or "")
+        token = parallel_group_key_for_requirement(
+            assignment, sections_by_id, section_name_by_id=section_name_by_id,
+        ) or f"SECTION::{raw_section_id}"
         try:
             hours = int(getattr(assignment, "hours_per_week", 0) or 0)
         except Exception:

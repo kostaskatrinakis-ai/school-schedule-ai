@@ -27,7 +27,7 @@ public sealed partial class EmergencyPage
         foreach (var pair in plan["absent_teacher_periods"] as JsonObject ?? new())
             _teacherPeriods[pair.Key] = (pair.Value as JsonArray ?? []).Select(value => (int)value!).ToHashSet();
         _allowDayExtension = ScheduleData.B(plan, "allow_day_extension");
-        _workers = ScheduleData.I(plan, "solver_workers", 2);
+        RestoreEmergencySolver(plan);
         SelectEmergencyBudget(plan);
         _note.Text = (plan["feedback_history"] as JsonArray)?.LastOrDefault()?.ToString() ?? "";
     }

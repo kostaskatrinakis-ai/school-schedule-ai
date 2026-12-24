@@ -3,9 +3,10 @@ namespace SchoolScheduleAI.Services;
 public static class AppPaths
 {
     public const string RuntimeFolderName = "runtime";
-    public static string DataRoot => Environment.GetEnvironmentVariable("SCHOOL_SCHEDULE_DATA_DIR") is { Length: > 0 } directory
+    public static string MainRoot => Environment.GetEnvironmentVariable("SCHOOL_SCHEDULE_DATA_DIR") is { Length: > 0 } directory
         ? Path.GetFullPath(Environment.ExpandEnvironmentVariables(directory))
         : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "SchoolScheduleAI");
+    public static string DataRoot => SchoolProfiles.DirectoryFor(MainRoot, SchoolProfiles.Current);
     public static string RuntimeRoot => Path.Combine(DataRoot, RuntimeFolderName);
     public static string BundledRuntime
     {

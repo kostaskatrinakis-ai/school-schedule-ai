@@ -4,6 +4,9 @@ public sealed record EntityChoice(string Id, string Name) { public override stri
 public sealed record Lesson(string AssignmentId, int Index, string TeacherId, string CoTeacherId, string SubjectId, string SectionId, string RoomId, string Day, int Period, JsonObject Source);
 public static class ScheduleData
 {
+    public static bool IsGel(JsonObject school) => S(school,"school_type") == "gel";
+    public static bool IsGelGroup(JsonObject school, JsonNode? section) =>
+        IsGel(school) && B(section,"is_teaching_group") && S(section,"id").StartsWith("GEL_", StringComparison.Ordinal);
     public static string S(JsonNode? node, string key, string fallback = "") => node?[key]?.ToString() ?? fallback;
     public static int I(JsonNode? node, string key, int fallback = 0) => int.TryParse(S(node, key), out var n) ? n : fallback;
     public static bool B(JsonNode? node, string key) => bool.TryParse(S(node,key), out var b) && b;
@@ -28,7 +31,38 @@ public static class ScheduleData
     {
         if(sectionId==visibleId)return true;
         var group=Objects(school["sections"]).FirstOrDefault(x=>S(x,"id")==sectionId);
+        if (IsGel(school))
+        {
+            if (I(group?["member_student_counts"], visibleId, -1) == 0 ||
+                group?["member_student_numbers"]?[visibleId] is JsonArray { Count: 0 }) return false;
+            // A shared core or general lesson belongs to a track only if all of
+            // its pupils participate, using numbers local to each base section.
+            var band = S(group, "parallel_group_id");
+            if (band.StartsWith("GEL_orientation_", StringComparison.Ordinal) &&
+                (band.EndsWith("_core", StringComparison.Ordinal) || band.EndsWith("_general", StringComparison.Ordinal)))
+            {
+                var main = Objects(school["sections"]).FirstOrDefault(s => S(s,"id") == visibleId);
+                if (S(main, "parallel_group_id") == band[..band.LastIndexOf('_')] + "_main")
+                {
+                    var selected = Pupils(main!);
+                    var shared = Pupils(group!);
+                    return selected.Count > 0 && selected.Count == I(main, "count") &&
+                        shared.Count == I(group, "count") && selected.IsSubsetOf(shared);
+                }
+            }
+        }
         return group?["member_section_ids"] is JsonArray members && members.Any(x=>x?.ToString()==visibleId);
+    }
+    private static HashSet<(string Section, int Number)> Pupils(JsonObject group)
+    {
+        var result = new HashSet<(string, int)>();
+        foreach (var id in group["member_section_ids"] as JsonArray ?? [])
+        {
+            if (id is null) continue;
+            foreach (var number in group["member_student_numbers"]?[id.ToString()] as JsonArray ?? [])
+                if (int.TryParse(number?.ToString(), out var n) && n > 0) result.Add((id.ToString(), n));
+        }
+        return result;
     }
     public static (TimeSpan Start, TimeSpan End) PeriodTime(int period)
     {

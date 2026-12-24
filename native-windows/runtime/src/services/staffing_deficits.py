@@ -5,6 +5,9 @@ from src.teaching_group_logic import build_sections_by_id, effective_section_hou
 
 
 def staffing_deficits(data):
+    if _school_type_value(data) == "gel":
+        from src.services.gel_validation import coverage_issues
+        return coverage_issues(data)[0]
     sections = build_sections_by_id(data.sections)
     names = {s['id']: s['name'] for s in GYMNASIUM_SUBJECTS}
     names.update({s.id: s.name for s in data.subjects})

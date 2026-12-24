@@ -75,6 +75,18 @@ Timetable prompt-injection and untrusted-content policy:
 def timetable_agent_full_control_surface() -> str:
     return """
 Timetable app control surface:
+- For explicit ΓΕΛ / Γενικό Λύκειο requests select school-type gel only in a free profile.
+  Never switch an existing Gymnasium or discard records. Use subject-curriculum for hours,
+  curriculum-coverage for eligible teachers and actual assignable codes, then assignment-audit.
+  A/B/C pupil totals are 35/35/32. Use gel-plans before gel-groups, and send its expected_revision.
+  One complete plan per set of base section_ids. For kind orientation, grade "2" supports
+  humanities/science, grade "3" adds health/economics. Each groups row contains a unique name,
+  track and members mapping each actual base ID to anonymous numbers like "1-7,12".
+  Ask for missing memberships. Never invent pupils or infer their paths from counts.
+  Use the same nonempty shared label on paired science/health rows only for common Physics
+  and Chemistry. The Γ general Maths/History hours are automatic. Use kind language
+  for french/german (1,2), religion for religion/ethics (1,2,3). Preview with preview:true.
+  Assign the real subjects to the returned teaching groups, never to virtual slots.
 - School identity and frame: school_name, school_type, teaching days, periods per day.
 - Sections and structure: create/update/delete base sections, counts, grades, split/teaching groups, member sections, parallel groups, language groups, and section-room relationships.
 - Teachers: create/update/delete teachers, names, specialties, max weekly hours, assignments, unavailable/preferred constraints, and daily/weekly workload checks.

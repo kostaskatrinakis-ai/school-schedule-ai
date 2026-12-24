@@ -292,6 +292,9 @@ def control_schema() -> dict[str, Any]:
     return {
         "status": "ok",
         "commands": {
+            "school-type": "Select school_type gymnasium or gel and populate its catalog in a blank profile.",
+            "gel-plans": "Read the GEL plans with their current groups and expected_revision.",
+            "gel-groups": "Set or preview a complete pupil partition. grade 1/2/3, kind orientation/language/religion, section_ids, groups [{name,track,members:{section_id:anonymous_number_ranges},shared}].",
             "inspect-school": "Read {collection,query,offset,limit}. Use teachers/subjects/sections/rooms/teaching_requirements or assignments/constraints/solver_rules/schedule_frame/base_schedule/emergency_plans/duty_posts/duty_assignments/duty_excluded_teacher_ids/assistant_settings. The settings view excludes credentials. Unknown collections return supported_collections; correct the read request instead of declaring the requested app function unsupported.",
             "preview-intent": "Read an AssistantIntent or {intent:AssistantIntent}. Resolve and validate all actions without saving. Returns applied/errors/clarification for the proposed transaction.",
             "load-agent-skill": "Read {name} for one skill in the current bundled school-agent catalog.",
@@ -1210,6 +1213,11 @@ def curriculum_coverage_payload(payload: str | dict[str, Any], *, state_manager:
     grade_key = _grade_key_for_section(selected_section)
     default_hours = get_default_hours(str(school_type), grade_key)
     subject_names = _subject_name_by_id(manager.data)
+    if school_type == "gel":
+        from src.services.gel_validation import section_targets, target_total
+        from src.gel_curriculum import GEL_SUBJECT_NAMES
+        default_hours = section_targets(manager.data, selected_section)
+        subject_names = {**GEL_SUBJECT_NAMES, **subject_names}
 
     def expand_display_subject_ids(subject_ids: list[str]) -> list[str]:
         expanded_ids = []
@@ -1298,7 +1306,7 @@ def curriculum_coverage_payload(payload: str | dict[str, Any], *, state_manager:
         return [
             teacher.id
             for teacher in manager.data.teachers
-            if get_eligible_teachers(subject_id, getattr(teacher, "specialty", "") or "", assignment_type)
+            if get_eligible_teachers(subject_id, getattr(teacher, "specialty", "") or "", assignment_type, grade=grade_key)
         ]
 
     rows = []
@@ -1346,8 +1354,16 @@ def curriculum_coverage_payload(payload: str | dict[str, Any], *, state_manager:
             total_target_hours += hours
     if language_targets:
         total_target_hours += max(language_targets)
+    if school_type == "gel":
+        total_target_hours = target_total(manager.data, selected_section)
 
-    if is_teaching_group_section(selected_section):
+    load_range = {}
+    if school_type == "gel":
+        from src.services.gel_validation import pupil_hour_range
+        low, high = pupil_hour_range(manager.data, selected_section)
+        load_range = {"min_pupil_hours": low, "max_pupil_hours": high}
+        assigned_hours_total = high if high > total_target_hours else low
+    elif is_teaching_group_section(selected_section):
         assigned_hours_total = sum(int(getattr(assignment, "hours_per_week", 0) or 0) for assignment in section_assignments)
     else:
         assigned_hours_total = effective_section_hours(
@@ -1371,6 +1387,7 @@ def curriculum_coverage_payload(payload: str | dict[str, Any], *, state_manager:
                 "grade": grade_key,
                 "total_target_hours": total_target_hours,
                 "assigned_hours": assigned_hours_total,
+                **load_range,
                 "remaining_hours": total_target_hours - assigned_hours_total,
             },
         },
@@ -1393,6 +1410,18 @@ def subject_curriculum_payload(payload: str | dict[str, Any] = "", *, state_mana
     saved_subject_names = _subject_name_by_id(manager.data)
     default_subjects = get_default_subjects(str(school_type))
     default_subject_names = {subject.id: subject.name for subject in default_subjects}
+    gel_extra = {}
+    if school_type == "gel":
+        from src.gel_curriculum import GEL_SUBJECT_NAMES, GEL_TRACKS, gel_grade_key, gel_subject_hours
+        from src.services.gel_groups import LABELS
+        default_subject_names.update(GEL_SUBJECT_NAMES)
+        def gel_rows(hours):
+            return [dict(subject_id=sid, subject_name=saved_subject_names.get(sid, GEL_SUBJECT_NAMES[sid]),
+                         hours=h, is_saved=sid in saved_subject_names,
+                         is_second_language=sid in ("FR_GEL", "DE_GEL")) for sid,h in hours.items()]
+        gel_extra = dict(gel_subject_rows=gel_rows(gel_subject_hours(grade)),
+                         gel_tracks=[dict(track=t, name=LABELS[t], rows=gel_rows(v))
+                                     for t,v in GEL_TRACKS.get(gel_grade_key(grade), {}).items()])
     rows = []
     for subject_id, hours in default_hours.items():
         rows.append(
@@ -1400,11 +1429,11 @@ def subject_curriculum_payload(payload: str | dict[str, Any] = "", *, state_mana
                 "subject_id": subject_id,
                 "subject_name": saved_subject_names.get(subject_id, default_subject_names.get(subject_id, subject_id)),
                 "hours": int(hours or 0),
-                "is_second_language": subject_id == TWO_LANG_SUBJECT_ID or is_two_lang_subject(subject_id),
+                "is_second_language": subject_id in (TWO_LANG_SUBJECT_ID, "2LANG_GEL") or is_two_lang_subject(subject_id),
                 "is_saved": subject_id in saved_subject_names,
             }
         )
-    second_language_hours = int(default_hours.get(TWO_LANG_SUBJECT_ID, 0) or 0)
+    second_language_hours = int(default_hours.get("2LANG_GEL" if school_type == "gel" else TWO_LANG_SUBJECT_ID, 0) or 0)
     second_language_rows = [
         {
             "subject_id": subject_id,
@@ -1413,7 +1442,7 @@ def subject_curriculum_payload(payload: str | dict[str, Any] = "", *, state_mana
             "is_second_language": True,
             "is_saved": subject_id in saved_subject_names,
         }
-        for subject_id in (FRENCH_LANGUAGE_SUBJECT_ID, GERMAN_LANGUAGE_SUBJECT_ID)
+        for subject_id in (("FR_GEL", "DE_GEL") if school_type == "gel" else (FRENCH_LANGUAGE_SUBJECT_ID, GERMAN_LANGUAGE_SUBJECT_ID))
         if second_language_hours > 0
     ]
     return _result_payload(
@@ -1426,6 +1455,7 @@ def subject_curriculum_payload(payload: str | dict[str, Any] = "", *, state_mana
             "second_language_hours": second_language_hours,
             "rows": rows,
             "second_language_rows": second_language_rows,
+            **gel_extra,
         },
     )
 
@@ -1964,6 +1994,11 @@ def bulk_save_assignments_payload(payload: str | dict[str, Any], *, state_manage
 
     data.assignments = assignments
     data.sync_core_from_legacy()
+    if data.school_type == "gel":
+        from src.services.gel_validation import assignment_errors
+        errors = assignment_errors(data)
+        if errors:
+            return _result_payload(status="error", state_manager=manager, errors=errors)
     manager.save_data(data)
     return _result_payload(
         status="ok",
@@ -3937,6 +3972,9 @@ def seed_defaults_payload(payload: str | dict[str, Any] = "", *, state_manager: 
         return _result_payload(status="error", state_manager=manager, errors=[f"Μη έγκυρο seed payload: {exc}"])
 
     before = len(manager.data.subjects)
+    if school_type.lower() in ("gel", "schooltype.gel") or manager.data.school_type == "gel":
+        from src.services.gel_groups import control
+        return control("school-type", {"school_type":school_type.lower().removeprefix("schooltype.")}, manager)
     manager.seed_defaults(school_type)
     added = max(len(manager.data.subjects) - before, 0)
     return _result_payload(
@@ -4804,6 +4842,9 @@ def sync_app_database_payload(state_manager: Optional[StateManager] = None) -> d
 
 def run_control_command(command: str, payload: str = "") -> dict[str, Any]:
     normalized = str(command or "").strip().lower()
+    if normalized in ("school-type", "gel-groups", "gel-plans"):
+        from src.services.gel_groups import control
+        return control(normalized, payload, StateManager())
     if normalized == "preview-fet":
         return import_fet_payload(payload, preview=True)
     if normalized in ("detect-fet", "compare-fet", "accept-fet-comparison"):

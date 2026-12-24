@@ -66,6 +66,9 @@ def hard_schedule_errors(data, schedule, *, require_coverage=True):
             row = next((r for r in overview["teachers"] if r["teacher_id"] == target.teacher_id), None)
             if row and any(d["teaching_hours"] != target.daily_hours for d in row["days"]):
                 errors.append(f"Δεν τηρείται το συνολικό ημερήσιο διδακτικό ωράριο: {row['teacher_name']}.")
+    if require_coverage and data.school_type == "gel":
+        from src.services.gel_validation import schedule_errors
+        errors.extend(schedule_errors(data, schedule))
     days=[d.value for d in data.schedule_frame.days];n=data.schedule_frame.periods_per_day
     teacher=set();room=set();raw=set();base=defaultdict(set);tp=defaultdict(set);rp=defaultdict(set);counts=Counter();rd=defaultdict(list)
     for e in schedule.entries():

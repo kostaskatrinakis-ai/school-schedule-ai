@@ -37,6 +37,7 @@ public sealed partial class SettingsPage : UserControl
                 Spacing = 14,
                 Children =
                 {
+                    SchoolTypeCard.Create(_services, _school, RebuildViewAsync, () => Task.FromResult(true)),
                     NativeAssistantCard(), Ui.Card("Ενημερώσεις εφαρμογής", Ui.Secondary(RuntimeSettingsTools.UpdateStatus)),
                     Ui.Card("Κανόνες Solver", new StackPanel { Spacing = 12, Children = { ConstraintTools.SolverRulesEditor(_services, () => _school, message => _output.Content = Ui.Secondary(message)), FetConnectionTools.Build(_services) } }),
                     NativeRuntimeCard()

@@ -277,6 +277,7 @@ def _parse_school_type(value: Optional[object]) -> Optional[SchoolType]:
     greek_aliases = {
         "γυμνασιο": SchoolType.GYMNASIUM,
         "γυμνάσιο": SchoolType.GYMNASIUM,
+        "γελ": SchoolType.GEL,
         "λυκειο": SchoolType.GEL,
         "λύκειο": SchoolType.GEL,
         "γενικο λυκειο": SchoolType.GEL,
@@ -643,7 +644,15 @@ def _apply_update_school_config(
         if school_type is None:
             result.errors.append(f"Μη έγκυρος τύπος σχολείου: {payload.school_type}")
             return
-        data.school_type = school_type
+        if SchoolType.GEL in (data.school_type, school_type):
+            from src.services.gel_groups import set_school_type
+            try:
+                set_school_type(data, school_type)
+            except ValueError as error:
+                result.errors.append(str(error))
+                return
+        else:
+            data.school_type = school_type
         changed_fields.append("τύπος σχολείου")
     if payload.schedule_days is not None:
         days = list(payload.schedule_days or [])
@@ -1437,6 +1446,7 @@ def execute_assistant_intent(
         "missing_subjects",
         "missing_sections",
         "missing_requirements",
+        "gel_incomplete",  # Partial records may be saved during setup. Generation remains strict.
     }
     issues = [
         issue

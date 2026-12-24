@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from collections import defaultdict
+from src.services.display_names import rule_target_names
 
 from src.services.editable_schedule_rules import active_constraints, leadership_ids
 from src.services.emergency_rule_audit import audit_registered_rules, DAY_NAMES, RULE_TITLES
@@ -16,9 +17,7 @@ def rule_target(data, rule):
     scope = value(rule.scope)
     target = str(getattr(rule, scope + '_id', '') or '')
     if scope=='global' and rule.constraint_type.value in {'subject_set_daily_limit','teacher_time_region_days'}:
-        names={r.id:r.name for rows in (data.teachers,data.sections,data.subjects) for r in rows}
-        ids=[i for key in ['teacher_ids','subject_ids','section_ids'] for i in getattr(rule,key,[])]
-        return '', ' + '.join(names.get(i,i) for i in ids)
+        return '', ' + '.join(rule_target_names(data, rule))
     rows = getattr(data, {'teacher': 'teachers', 'subject': 'subjects', 'section': 'sections', 'room': 'rooms'}.get(scope, ''), [])
     return target, next((row.name or row.id for row in rows if row.id == target), target) or 'Σχολείο'
 

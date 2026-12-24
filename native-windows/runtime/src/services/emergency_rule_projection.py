@@ -1,6 +1,7 @@
 """Project adjacency onto surviving original occurrences; never edit saved rules."""
 from collections import defaultdict
 from src.services.editable_schedule_rules import target_days
+from src.services.emergency_occurrences import lesson_name
 
 
 def _maximum_surviving_original_matching(options, *, require_full=True):
@@ -70,10 +71,8 @@ def project_emergency_adjacency_rules(data, snapshot):
         present[entry.assignment_id].add((entry.slot.day.value, entry.slot.period))
     cancelled = [row for row in snapshot.changes if row['kind'] == 'cancelled']
     requirements = {r.id: r for r in data.teaching_requirements}
-    names = {item.id: item.name for rows in [data.sections, data.subjects, data.teachers] for item in rows}
     def label(requirement_id):
-        req = requirements[requirement_id]
-        return ' · '.join(names.get(key, key) for key in [req.section_id, req.subject_id, req.teacher_id])
+        return lesson_name(data, requirements[requirement_id])
     projected_rules, adjustments = [], []
     for rule in data.constraints:
         if not rule.is_enabled or rule.constraint_type.value != 'lesson_adjacency':
